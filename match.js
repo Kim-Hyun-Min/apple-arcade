@@ -1,76 +1,235 @@
-let peer,channel,watchdog,grace,remoteDone=false,room='',generation=0
-const prefix='khm-apple-arcade-v1-'
-function shutdown(flush=false){
- generation++;clearTimeout(watchdog);clearTimeout(grace)
- const old=peer;peer=channel=null;if(old){if(flush)setTimeout(()=>old.destroy(),1200);else old.destroy()}
+let peer,watchdog,grace,room='',generation=0,me=0,host=false,players=[],links=new Map(),countTimer,due=0,queue=0
+const prefix='khm-apple-eight-v2-'
+const apples=['새콤한','달콤한','신나는','빠른','싱싱한','행복한','졸린','통통한','빛나는','날쌘','춤추는','웃는']
+const nouns=['사과','자두','망고','체리','복숭아','수달','참새','토끼','고양이','딸기','고래','여우']
+const choose=a=>a[randomSeed()%a.length]
+const nickname=()=>choose(apples)+choose(nouns)+String(randomSeed()%90+10)
+const cleanName=n=>typeof n==='string'?n.replace(/[^가-힣ㄱ-ㅎㅏ-ㅣa-zA-Z0-9 _-]/g,'').trim().slice(0,10):''
+function saturate(n){
+ n=Math.max(0,Math.min(200,Number(n)));if(!Number.isFinite(n))n=100
+ $('sat').value=n;$('percent').textContent=n+'%'
+ document.documentElement.style.setProperty('--fruit',n+'%')
+ try{localStorage.setItem('appleColor',String(n))}catch{}
 }
-function send(data){if(channel?.open)channel.send(data)}
-function failed(text){
- if(phase==='result'||phase==='home')return
- if(phase!=='wait'){result('연결이 끊겼어요');return}
- shutdown();$('status').textContent=text;$('invite').hidden=true;$('waitTitle').textContent='연결 안내'
+function shutdown(flush=false){
+ generation++;clearTimeout(watchdog);clearTimeout(grace);clearInterval(countTimer);due=0
+ const old=peer;peer=null;links=new Map()
+ if(old){if(flush)setTimeout(()=>old.destroy(),1500);else old.destroy()}
 }
 function join(){let code=$('code').value.trim();if(!/^\d{6}$/.test(code)){$('warning').textContent='방 코드 여섯 자리를 입력해 주세요.';return}connect('guest',code)}
 function copyRoom(){copyText(location.href.split('#')[0]+'#room='+room,'url','copied')}
-function connect(type,code=''){
- shutdown();phase='wait';kind=type;remoteDone=false;room=code||String(100000+randomSeed()%900000)
- view('wait');window.scrollTo(0,0);$('invite').hidden=$('url').hidden=true;$('copied').textContent=''
- $('waitTitle').textContent=type==='random'?'랜덤 매치':type==='guest'?'방 참여':'친구 초대'
- $('status').textContent='연결 중…'
- if(!window.Peer)return failed('대전 모듈을 불러오지 못했어요. 새로고침해 주세요.')
- const id=prefix+(type==='random'?'queue':room)
- function openPeer(host){
-  shutdown();const token=generation
-  const p=peer=new Peer(host?id:undefined,{debug:0})
-  watchdog=setTimeout(()=>failed('연결 시간이 초과됐어요. 다시 시도해 주세요.'),15000)
-  p.on('error',e=>{
-   if(token!==generation)return
-   if(e.type==='unavailable-id'&&host){if(type==='random')return openPeer(false);return connect('host')}
-   if(e.type==='peer-unavailable'&&type==='random'&&phase==='wait'){shutdown();watchdog=setTimeout(()=>openPeer(true),400+randomSeed()%1500);return}
-   failed(e.type==='peer-unavailable'?'열린 방이 없어요. 방 코드를 확인해 주세요.':'대전 연결에 실패했어요. 네트워크를 확인해 주세요.')
-  })
-  p.on('disconnected',()=>{if(token===generation&&!channel?.open)failed('서버 연결이 끊겼어요. 다시 시도해 주세요.')})
-  p.on('open',()=>{
-   if(token!==generation)return
-   if(host){
-    clearTimeout(watchdog)
-    $('status').textContent=type==='random'?'다른 플레이어를 기다리고 있어요.':'친구가 참여하면 바로 시작해요.'
-    if(type==='host'){$('invite').hidden=false;$('number').textContent=room}
-   }else bind(p.connect(id,{reliable:true}))
-  })
-  p.on('connection',c=>{if(!host||channel||token!==generation){c.close();return}bind(c)})
-  function bind(c){
-   channel=c;clearTimeout(watchdog);$('status').textContent='상대와 연결 중…'
-   watchdog=setTimeout(()=>failed('상대와 연결할 수 없어요. 방을 다시 만들어 주세요.'),16000)
-   c.on('close',()=>{if(token===generation)failed('상대가 나갔어요.')})
-   c.on('error',()=>{if(token===generation)failed('연결에 실패했어요.')})
-   c.on('open',()=>{
-    if(token!==generation)return
-    if(host){p.disconnect();send({type:'hello',t:Date.now()})}
-   })
-   c.on('data',m=>{
-    if(token!==generation||!m||typeof m!=='object')return
-    if(phase==='wait'){
-     if(m.type==='hello'&&!host)send({type:'ready',t:m.t})
-     if(m.type==='ready'&&host&&Number.isFinite(m.t)){
-      clearTimeout(watchdog);const n=randomSeed(),lag=Math.min(800,Math.max(0,(Date.now()-m.t)/2))
-      send({type:'start',n,delay:3000-lag});start(n,Date.now()+3000)
-     }
-     if(m.type==='start'&&!host&&Number.isInteger(m.n)&&m.delay>=2000&&m.delay<=3000){clearTimeout(watchdog);start(m.n,Date.now()+m.delay)}
-     return
-    }
-    if(m.type==='move'&&!remoteDone){
-     const r=m.r
-     if(!Array.isArray(r)||r.length!==4||!r.every(Number.isInteger)||r[0]<0||r[1]<0||r[2]>=17||r[3]>=10||r[0]>r[2]||r[1]>r[3])return
-     let {sum,ids}=inspect(opCells,r)
-     if(sum===10){ids.forEach(i=>opCells[i]=0);other+=ids.length;$('other').textContent=other}
-    }
-    if(m.type==='done'){remoteDone=true;if(phase==='finished')result()}
-   })
-  }
+function failed(text){
+ if(phase==='result'||phase==='home')return
+ if(phase!=='wait'){result('방장 연결이 끊겼어요');return}
+ shutdown();$('status').textContent=text;$('invite').hidden=$('launch').hidden=$('identity').hidden=true;$('waitTitle').textContent='연결 안내';$('seats').replaceChildren();$('size').textContent=''
+}
+function packet(c,m){if(c?.open)try{c.send(m)}catch{}}
+function broadcast(m,except=-1){for(let [id,c] of links)if(id!==except)packet(c,m)}
+function roster(){return players.map(p=>({id:p.id,name:p.name}))}
+function validList(a){return Array.isArray(a)&&a.length>=1&&a.length<=8&&a.every(p=>p&&Number.isInteger(p.id)&&p.id>=0&&p.id<8&&cleanName(p.name))&&new Set(a.map(p=>p.id)).size===a.length}
+function uniqueName(n,id){
+ let name=cleanName(n)||nickname()
+ if(players.some(p=>p.id!==id&&p.name===name)){let i=2,root=name.slice(0,7);while(players.some(p=>p.name===root+i))i++;name=root+i}
+ return name
+}
+function renamePlayer(){
+ const n=cleanName($('nick').value)
+ if(!n){$('nick').value=players.find(p=>p.id===me)?.name||nickname();return}
+ $('nick').value=n
+ if(host&&players.length){players[0].name=uniqueName(n,0);$('nick').value=players[0].name;sync()}
+ else packet(links.get(0),{type:'name',name:n})
+}
+function rollName(){$('nick').value=nickname();renamePlayer()}
+function paintSeats(){
+ $('size').textContent=players.length+' / 8명'
+ $('seats').replaceChildren()
+ for(let i=0;i<8;i++){
+  const p=players.find(x=>x.id===i),el=document.createElement('div')
+  el.className='seat'+(p?' taken':'')+(i===me&&p?' self':'')
+  let icon=document.createElement('canvas');icon.className='fruit';apple(icon,true)
+  let name=document.createElement('b'),type=document.createElement('small')
+  name.textContent=p?p.name:'빈자리';type.textContent=p?[i===me?'나':'',i===0&&kind!=='random'?'방장':''].filter(Boolean).join(' · ')||'참가자':(i+1)+'번'
+  el.append(icon,name,type);$('seats').append(el)
  }
+ $('launch').hidden=!(host&&kind==='host'&&players.length);$('launch').disabled=players.length<2
+ if(players.length)countLabel()
+}
+function countLabel(){
+ if(phase!=='wait'||!players.length)return
+ $('status').textContent=kind==='random'?(due?Math.max(0,Math.ceil((due-Date.now())/1000))+'초 뒤 자동 시작 · 최대 8명':'다른 플레이어를 기다리고 있어요.'):(host?'2명부터 시작할 수 있어요.':'방장이 시작할 때까지 기다려 주세요.')
+}
+function sync(){
+ if(kind==='random'){
+  if(players.length<2)due=0
+  else if(!due)due=Date.now()+30000
+  if(players.length===8)due=Math.min(due,Date.now()+5000)
+ }
+ for(let [id,c] of links)packet(c,{type:'seats',id,list:roster(),left:due?Math.max(1,due-Date.now()):0})
+ paintSeats()
+}
+function launch(){
+ if(!host||phase!=='wait'||players.length<2)return
+ clearInterval(countTimer)
+ const n=randomSeed()
+ for(let [id,c] of links)packet(c,{type:'start',n,id,list:roster(),delay:3000-(c.lag||0)})
+ peer.disconnect();start(n,Date.now()+3000)
+}
+function connect(type,code=''){
+ shutdown();phase='wait';kind=type;room=code||String(100000+randomSeed()%900000);queue=0
+ view('wait');window.scrollTo(0,0);$('invite').hidden=$('url').hidden=$('launch').hidden=true;$('identity').hidden=false;$('copied').textContent=''
+ $('nick').value=nickname()
+ $('waitTitle').textContent=type==='random'?'랜덤 매치':type==='guest'?'친구 대전':'친구 초대'
+ if(!window.Peer)return failed('대전 모듈을 불러오지 못했어요. 새로고침해 주세요.')
  openPeer(type!=='guest')
 }
+function retry(next=false){
+ if(next)queue++
+ shutdown();watchdog=setTimeout(()=>openPeer(true),250+randomSeed()%450)
+}
+function openPeer(isHost){
+ shutdown();const token=generation
+ host=isHost;players=[];me=host?0:-1;paintSeats();$('status').textContent='연결 중…'
+ const id=prefix+(kind==='random'?'queue-'+queue:room)
+ const p=peer=new Peer(host?id:undefined,{debug:0})
+ watchdog=setTimeout(()=>failed('연결 시간이 초과됐어요. 다시 시도해 주세요.'),16000)
+ countTimer=setInterval(()=>{countLabel();if(host&&phase==='wait'&&due&&Date.now()>=due)launch()},250)
+ p.on('error',e=>{
+  if(token!==generation)return
+  if(e.type==='unavailable-id'&&host){if(kind==='random')return openPeer(false);return connect('host')}
+  if(host&&players.length&&['webrtc','peer-unavailable','network'].includes(e.type))return
+  if(e.type==='peer-unavailable'&&kind==='random'&&phase==='wait')return retry()
+  failed(e.type==='peer-unavailable'?'열린 방이 없어요. 방 코드를 확인해 주세요.':'대전 연결에 실패했어요. 네트워크를 확인해 주세요.')
+ })
+ p.on('disconnected',()=>{if(token===generation&&phase==='wait'&&host)failed('서버 연결이 끊겼어요. 다시 시도해 주세요.')})
+ p.on('open',()=>{
+  if(token!==generation)return
+  if(host){
+   clearTimeout(watchdog);players=[{id:0,name:cleanName($('nick').value)||nickname()}];sync()
+   if(kind==='host'){$('invite').hidden=false;$('number').textContent=room}
+  }else bind(p.connect(id,{reliable:true}))
+ })
+ p.on('connection',c=>{if(host&&token===generation)bind(c);else c.close()})
+ function bind(c){
+  let slot=host?-1:0
+  function lost(){
+   if(token!==generation||slot<0||links.get(slot)!==c)return
+   links.delete(slot)
+   if(!host){if(kind==='random'&&phase==='wait')return retry();return failed('방장 연결이 종료됐어요.')}
+   if(phase==='wait'){players=players.filter(x=>x.id!==slot);sync()}
+   else if(!players.find(x=>x.id===slot)?.done){broadcast({type:'left',id:slot});applyEvent(slot,'left')}
+  }
+  c.on('close',lost);c.on('error',lost)
+  c.on('open',()=>{
+   if(token!==generation)return c.close()
+   if(!host){links.set(0,c);packet(c,{type:'join',name:$('nick').value})}
+   else setTimeout(()=>{if(slot<0)c.close()},7000)
+  })
+  c.on('data',m=>{
+   if(token!==generation||!m||typeof m!=='object')return
+   if(host&&slot<0){
+    if(m.type!=='join')return
+    if(phase!=='wait'||players.length>=8){packet(c,{type:'full'});setTimeout(()=>c.close(),500);return}
+    slot=[1,2,3,4,5,6,7].find(i=>!links.has(i));links.set(slot,c)
+    players.push({id:slot,name:uniqueName(m.name,slot)});sync();c.pingAt=Date.now();packet(c,{type:'ping'});return
+   }
+   if(links.get(slot)!==c)return
+   if(phase==='wait'){
+    if(host){
+     if(m.type==='name'){players.find(x=>x.id===slot).name=uniqueName(m.name,slot);sync()}
+     if(m.type==='pong')c.lag=Math.min(600,(Date.now()-c.pingAt)/2)
+     return
+    }
+    if(m.type==='ping')return packet(c,{type:'pong'})
+    if(m.type==='full'){if(kind==='random')return retry(true);return failed('이미 8명이 모두 모였어요.')}
+    if(!validList(m.list)||!m.list.some(x=>x.id===m.id))return
+    players=m.list.map(x=>({id:x.id,name:cleanName(x.name)}));me=m.id
+    if(m.type==='seats'){
+     clearTimeout(watchdog);due=m.left?Date.now()+Math.min(30000,m.left):0
+     if(document.activeElement!==$('nick'))$('nick').value=players.find(p=>p.id===me).name
+     paintSeats()
+    }
+    if(m.type==='start'&&Number.isInteger(m.n)&&m.delay>=2000&&m.delay<=3000){clearInterval(countTimer);start(m.n,Date.now()+m.delay)}
+    return
+   }
+   if(!['play','finished','count'].includes(phase))return
+   const from=host?slot:m.id
+   if(from===me||!['move','drag','done','left'].includes(m.type)||(host&&m.type==='left'))return
+   if(applyEvent(from,m.type,m.r)&&host)broadcast({type:m.type,id:from,r:m.r},slot)
+  })
+ }
+}
+function publish(type,r){
+ const event={type,id:me,r}
+ if(host)broadcast(event);else packet(links.get(0),event)
+ const p=players.find(p=>p.id===me)
+ if(p){p.score=score;if(type==='done')p.done=true;if(type==='move')updateRank()}
+}
+let lastDrag=''
+function previewDrag(r){
+ const key=r?r.join(','):''
+ if(key!==lastDrag){lastDrag=key;publish('drag',r)}
+}
+function validRect(r){return Array.isArray(r)&&r.length===4&&r.every(Number.isInteger)&&r[0]>=0&&r[1]>=0&&r[2]<17&&r[3]<10&&r[0]<=r[2]&&r[1]<=r[3]}
+function applyEvent(id,type,r){
+ const p=players.find(v=>v.id===id)
+ if(!p||p.done)return false
+ if(type==='move'||type==='drag'){
+  if(!(type==='drag'&&r===null)&&!validRect(r))return false
+  if(type==='move'){
+   const {sum,ids}=inspect(p.grid,r)
+   if(sum!==10)return false
+   ids.forEach(i=>p.grid[i]=0);p.score+=ids.length;p.flash=ids;p.drag=null
+   clearTimeout(p.fade);p.fade=setTimeout(()=>{p.flash=null;mini(p)},560)
+  }else p.drag=r
+ }else{
+  p.done=true;p.left=type==='left';p.drag=null
+  queueMicrotask(checkEnd)
+ }
+ mini(p);if(type!=='drag')updateRank()
+ return true
+}
+function watchPlayers(){
+ lastDrag='';$('watch').replaceChildren()
+ for(const p of players){
+  p.score=0;p.grid=cells.slice();p.done=p.left=false
+  if(p.id===me)continue
+  const box=document.createElement('article'),head=document.createElement('div')
+  p.canvas=document.createElement('canvas');p.canvas.width=340;p.canvas.height=200
+  p.title=document.createElement('span');p.title.textContent=p.name
+  p.points=document.createElement('b');head.append(p.title,p.points);box.append(head,p.canvas);$('watch').append(box);mini(p)
+ }
+ $('watch').className=players.length<=3?'few':'many'
+ updateRank()
+}
+function mini(p){
+ if(!p.canvas)return
+ const g=p.canvas.getContext('2d');g.imageSmoothingEnabled=false;g.clearRect(0,0,340,200)
+ g.font='bold 13px Arial';g.textAlign='center';g.textBaseline='middle'
+ p.grid.forEach((v,i)=>{
+  const x=i%17*20,y=Math.floor(i/17)*20
+  if(v){g.drawImage(fruit,x,y,20,20);g.fillStyle='white';g.fillText(v,x+10,y+12)}
+  else if(p.flash?.includes(i)){g.fillStyle='#f6ad22';g.fillRect(x+2,y+8,16,4);g.fillRect(x+8,y+2,4,16)}
+ })
+ if(p.drag){
+  const [x,y,a,b]=p.drag
+  g.fillStyle='#9deaad70';g.strokeStyle='#164930';g.lineWidth=3
+  g.fillRect(x*20,y*20,(a-x+1)*20,(b-y+1)*20);g.strokeRect(x*20+1.5,y*20+1.5,(a-x+1)*20-3,(b-y+1)*20-3)
+ }
+ p.points.textContent=p.left?'나감':p.score+'점'+(p.done?' ✓':'')
+ p.canvas.parentElement.classList.toggle('gone',!!p.left)
+}
+function running(){return players.filter(x=>!x.left).sort((a,b)=>b.score-a.score||a.id-b.id)}
+function place(p){return 1+running().filter(x=>x.score>p.score).length}
+function updateRank(){const mine=players.find(x=>x.id===me);$('other').textContent=place(mine)+'위 / '+running().length+'명'}
+function rankTitle(){const mine=players.find(x=>x.id===me);return (running().filter(x=>x.score===mine.score).length>1?'공동 ':'')+place(mine)+'위!'}
+function ranking(){return running().map(x=>place(x)+'위  '+x.name+(x.id===me?' (나)':'')+'  '+x.score+'점').join('\n')}
+function checkEnd(){
+ if(phase!=='finished')return
+ if(players.every(p=>p.done))return result()
+ if(!host&&players.find(p=>p.id===0)?.left)return result('방장 연결이 끊겼어요')
+ clearTimeout(grace);grace=setTimeout(()=>{if(phase==='finished')result('일부 참가자 응답 없음')},Math.max(5000,endAt-Date.now()+5000))
+}
+try{saturate(localStorage.getItem('appleColor')??100)}catch{saturate(100)}
 landscape()
 if(/^#room=\d{6}$/.test(location.hash)){
  $('code').value=location.hash.slice(6);$('warning').textContent='초대 코드가 입력됐어요. 참여를 눌러 주세요.';$('best').textContent='나의 최고 기록  '+best()+'점'

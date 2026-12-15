@@ -23,7 +23,7 @@ let sound=true,audio
 function tone(notes){if(!sound)return;try{audio??=new AudioContext();audio.resume();notes.forEach((f,i)=>{let o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+i*.065;o.frequency.value=f;o.type='triangle';g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.19);o.connect(g).connect(audio.destination);o.start(t);o.stop(t+.2)})}catch{}}
 function toggle(){sound=!sound;$('sound').textContent='♫ 소리 '+(sound?'켜짐':'꺼짐');tone([660])}
 function guide(){$('help').hidden=!$('help').hidden;if(!$('help').hidden)$('help').scrollIntoView({block:'nearest'})}
-function view(id){for(let x of ['lobby','game','result','wait','help'])$(x).hidden=x!==id;document.body.classList.toggle('playing',id==='game')}
+function view(id){for(let x of ['lobby','game','result','wait','help'])$(x).hidden=x!==id;document.body.classList.toggle('playing',id==='game');$('color').hidden=!['lobby','game','wait'].includes(id)}
 const day=()=>new Date(Date.now()+32400000).toISOString().slice(0,10)
 const randomSeed=()=>crypto.getRandomValues(new Uint32Array(1))[0]
 function generate(seed){const a=[];for(let i=0;i<170;i++){seed=(Math.imul(seed,1664525)+1013904223)>>>0;a.push(1+Math.floor(seed*9/4294967296))}return a}
@@ -39,8 +39,9 @@ function find(grid){
   }}
  }return null
 }
-let cells=[],opCells=[],score=0,other=0,kind='',seed,phase='home',endAt,startAt,loop,drag,tip,portrait,unit,particles=[],anim=0,leaving=false
+let cells=[],score=0,kind='',seed,phase='home',endAt,startAt,loop,drag,tip,portrait,unit,particles=[],anim=0,leaving=false
 function fit(){
+ if(drag&&online())previewDrag(null)
  landscape();if($('game').hidden)return
  portrait=matchMedia('(max-width:620px) and (orientation:portrait)').matches
  const d=Math.min(devicePixelRatio,3)
@@ -65,17 +66,17 @@ function render(){
  if(particles.length&&!anim)anim=requestAnimationFrame(()=>{anim=0;render()})
 }
 function at(e){let r=board.getBoundingClientRect(),x=Math.max(0,Math.min(.99999,(e.clientX-r.left)/r.width)),y=Math.max(0,Math.min(.99999,(e.clientY-r.top)/r.height));return portrait?Math.floor(y*17)+17*Math.floor(x*10):Math.floor(x*17)+17*Math.floor(y*10)}
-function move(e){if(!drag||e.pointerId!==drag.id)return;drag.b=at(e);let n=inspect(cells,rect(drag.a,drag.b)).sum;$('info').textContent='합계 '+n+(n===10?' · 수확!':'');render()}
+function move(e){if(!drag||e.pointerId!==drag.id)return;drag.b=at(e);if(online())previewDrag(rect(drag.a,drag.b));let n=inspect(cells,rect(drag.a,drag.b)).sum;$('info').textContent='합계 '+n+(n===10?' · 수확!':'');render()}
 board.onpointerdown=e=>{if(phase!=='play'||drag||e.button!==0||Date.now()>=endAt)return;tip=null;leaving=false;$('exit').textContent='나가기';board.setPointerCapture(e.pointerId);drag={a:at(e),id:e.pointerId};move(e)}
 board.onpointermove=move
-board.onpointercancel=()=>{drag=null;render()}
+board.onpointercancel=()=>{if(online())previewDrag(null);drag=null;render()}
 board.onpointerup=e=>{
  if(!drag||drag.id!==e.pointerId)return
- let r=rect(drag.a,at(e)),{sum,ids}=inspect(cells,r);drag=null
+ let r=rect(drag.a,at(e)),{sum,ids}=inspect(cells,r);drag=null;if(online())previewDrag(null)
  if(phase!=='play'||Date.now()>=endAt)return render()
  if(sum===10){
   for(let i of ids){cells[i]=0;if(!matchMedia('(prefers-reduced-motion:reduce)').matches)for(let j=0;j<7;j++)particles.push({i,t:performance.now(),dx:Math.random()*1.9-.95,dy:-Math.random()*2.2,col:['#de5343','#fab83e','#70ac50'][j%3]})}
-  score+=ids.length;$('score').textContent=score;$('info').textContent='수확 성공! +'+ids.length+'점';tone([550,740,990]);if(online())send({type:'move',r})
+  score+=ids.length;$('score').textContent=score;$('info').textContent='수확 성공! +'+ids.length+'점';tone([550,740,990]);if(online())publish('move',r)
   if(!find(cells))finishRound()
  }else{$('info').textContent='합계 '+sum+' · 10을 만드세요';tone([240])}
  render()
@@ -84,10 +85,10 @@ function hint(){if(phase!=='play'||online())return;tip=find(cells);$('info').tex
 function online(){return kind==='host'||kind==='guest'||kind==='random'}
 function solo(daily=false){kind=daily?'daily':'solo';tone([523]);start(daily?Number(day().replaceAll('-','')):randomSeed(),Date.now()+1000)}
 function start(n,when){
- seed=n;startAt=when;endAt=when+120000;phase='count';cells=generate(n);opCells=cells.slice();score=other=0;particles=[];drag=tip=null;leaving=false
+ seed=n;startAt=when;endAt=when+120000;phase='count';cells=generate(n);score=0;particles=[];drag=tip=null;leaving=false
  view('game');$('mode').textContent=kind==='daily'?'오늘의 퍼즐':online()?(kind==='random'?'랜덤 매치':'친구 대전'):'혼자 하기'
  $('rival').hidden=!online();$('hint').hidden=online();$('score').textContent=$('other').textContent=0;$('exit').textContent='나가기';$('info').textContent='합이 10이 되도록 드래그하세요';$('count').hidden=false
- window.scrollTo(0,0);fit();clearInterval(loop);loop=setInterval(tick,100);tick()
+ $('game').classList.toggle('multi',online());$('watch').hidden=!online();if(online())watchPlayers();window.scrollTo(0,0);fit();clearInterval(loop);loop=setInterval(tick,100);tick()
 }
 function tick(){
  const now=Date.now()
@@ -100,14 +101,14 @@ function tick(){
 function best(){try{return Number(localStorage.getItem('appleBest'))||0}catch{return 0}}
 function finishRound(){
  clearInterval(loop);drag=null
- if(online()){phase='finished';send({type:'done'});$('count').textContent='상대 대기 중';$('count').hidden=false;if(remoteDone)result();else grace=setTimeout(()=>{if(phase==='finished')result('상대 응답 없음')},Math.max(3000,endAt-Date.now()+3000))}
+ if(online()){phase='finished';$('count').textContent='수확 완료';$('count').hidden=false;publish('done');checkEnd()}
  else result()
 }
 function result(reason=''){
  if(phase==='result')return
  phase='result';clearInterval(loop);clearTimeout(grace);view('result');tone([523,660,784,1046])
- $('outcome').textContent=reason||(online()?(score===other?'무승부!':score>other?'승리!':'아쉽게 졌어요'):score>best()?'최고 기록!':'수확 완료!')
- $('total').textContent=score+'점';$('detail').textContent=online()?'내 점수 '+score+'점 · 상대 '+other+'점':(kind==='daily'?day()+' · ':'')+'사과 '+score+'개 수확'
+ $('outcome').textContent=reason||(online()?rankTitle():score>best()?'최고 기록!':'수확 완료!')
+ $('total').textContent=score+'점';$('detail').textContent=online()?ranking():(kind==='daily'?day()+' · ':'')+'사과 '+score+'개 수확'
  if(!online())try{localStorage.setItem('appleBest',Math.max(score,best()))}catch{}
  $('again').textContent=online()?'새 대전 찾기':'한 판 더';$('notice').textContent='';$('summary').hidden=true;shutdown(true)
 }
