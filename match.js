@@ -304,6 +304,7 @@ function returnToRoom(summary){
  players=roster().filter(p=>!host||p.id===0||links.has(p.id))
  phase='wait';view('wait');tone([523,660,784,1046])
  $('previousScores').textContent=summary
+ showReview($('previous'))
  $('previousNotice').textContent=$('copied').textContent=''
  $('previousText').hidden=$('url').hidden=true
  $('previous').hidden=false;$('previous').open=true

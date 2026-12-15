@@ -135,3 +135,14 @@ body.playing main{width:min(98%,1480px)}
  .seat .kickActions{position:static;grid-column:1/-1;padding:3px 0 0}
  .seat .kickActions button{padding:5px 4px}
 }
+
+#review{min-width:0;width:100%;padding:10px;background:#fbf3d8;border:1px solid #c7b485;border-radius:6px}
+#review summary{cursor:pointer;font-weight:bold;font-size:15px;color:#295834}
+#moveCount{color:#a63d25}
+.reviewNav{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:9px auto;max-width:420px;font-size:14px}
+.reviewNav div{flex:1}
+.reviewNav button{padding:6px;width:42px;min-height:40px;background:#e1f2c7}
+#equation{font:600 14px/1.5 Arial,sans-serif;color:#7c3928}
+#lastBoard{display:block;width:100%;max-width:600px;height:auto;margin:auto;filter:saturate(var(--fruit,100%))}
+#lastBoard.tall{max-width:min(100%,39svh)}
+#result:has(#review:not([hidden])),#wait:has(#review:not([hidden])){grid-template-columns:minmax(0,1fr)}

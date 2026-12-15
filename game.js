@@ -28,21 +28,69 @@ function guide(){$('help').hidden=!$('help').hidden;if(!$('help').hidden)$('help
 function closeColors(){
  document.body.classList.remove('colorsOpen');$('colorsToggle').setAttribute('aria-expanded','false')
 }
-function view(id){closeColors();$('unlock').hidden=true;$('phrase').value='';for(let x of ['lobby','game','result','wait','help'])$(x).hidden=x!==id;document.body.classList.toggle('playing',id==='game');$('color').hidden=!['lobby','game','wait'].includes(id)}
+function view(id){closeColors();$('review').hidden=true;$('unlock').hidden=true;$('phrase').value='';for(let x of ['lobby','game','result','wait','help'])$(x).hidden=x!==id;document.body.classList.toggle('playing',id==='game');$('color').hidden=!['lobby','game','wait'].includes(id)}
 const day=()=>new Date(Date.now()+32400000).toISOString().slice(0,10)
 const randomSeed=()=>crypto.getRandomValues(new Uint32Array(1))[0]
 function generate(seed){const a=[];for(let i=0;i<170;i++){seed=(Math.imul(seed,1664525)+1013904223)>>>0;a.push(1+Math.floor(seed*9/4294967296))}return a}
 function rect(a,b){return [Math.min(a%17,b%17),Math.min(Math.floor(a/17),Math.floor(b/17)),Math.max(a%17,b%17),Math.max(Math.floor(a/17),Math.floor(b/17))]}
 function inspect(grid,r){let sum=0,ids=[];for(let y=r[1];y<=r[3];y++)for(let x=r[0];x<=r[2];x++){let i=y*17+x;if(grid[i]){sum+=grid[i];ids.push(i)}}return {sum,ids}}
-function find(grid){
+function* rectangles(grid){
  for(let y=0;y<10;y++)for(let x=0;x<17;x++){
   let cols=Array(17).fill(0)
   for(let b=y;b<10;b++){let sum=0;for(let a=x;a<17;a++){
    cols[a]+=grid[b*17+a];sum+=cols[a]
-   if(sum===10)return [x,y,a,b]
+   if(sum===10)yield [x,y,a,b]
    if(sum>10)break
   }}
  }return null
+}
+function find(grid){return rectangles(grid).next().value||null}
+
+// Empty borders can produce several rectangles containing the same apples.
+function remainingMoves(grid){
+ const seen=new Set(),moves=[]
+ for(const r of rectangles(grid)){
+  const {ids}=inspect(grid,r),key=ids.join(',')
+  if(seen.has(key))continue
+  seen.add(key)
+  const xs=ids.map(i=>i%17),ys=ids.map(i=>Math.floor(i/17))
+  moves.push({ids,box:[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]})
+ }
+ return moves.sort((a,b)=>b.ids.length-a.ids.length)
+}
+function showReview(anchor){
+ const review=$('review'),grid=cells.slice(),moves=remainingMoves(grid)
+ review.hidden=!moves.length
+ if(!moves.length)return
+ anchor.after(review);review.open=true
+ $('moveCount').textContent=moves.length+'개'
+ const canvas=$('lastBoard'),g=canvas.getContext('2d'),u=56,vertical=portrait
+ const xy=i=>vertical?[Math.floor(i/17),i%17]:[i%17,Math.floor(i/17)]
+ canvas.width=(vertical?10:17)*u;canvas.height=(vertical?17:10)*u
+ canvas.classList.toggle('tall',vertical)
+ let index=0
+ function draw(step){
+  index=(index+step+moves.length)%moves.length
+  const {ids,box}=moves[index],numbers=ids.map(i=>grid[i])
+  const [x,y]=xy(box[1]*17+box[0]),[a,b]=xy(box[3]*17+box[2])
+  $('moveIndex').textContent=(index+1)+' / '+moves.length+' · 사과 '+ids.length+'개'
+  $('equation').textContent=numbers.join(' + ')+' = 10'
+  canvas.setAttribute('aria-label','내 마지막 판에서 '+(y+1)+'행 '+(x+1)+'열부터 '+(b+1)+'행 '+(a+1)+'열까지')
+  g.clearRect(0,0,canvas.width,canvas.height);g.imageSmoothingEnabled=false
+  g.fillStyle='#ceefa4';g.fillRect(x*u,y*u,(a-x+1)*u,(b-y+1)*u)
+  g.font='bold 30px Arial';g.textAlign='center';g.textBaseline='middle'
+  grid.forEach((v,i)=>{
+   const [col,row]=xy(i),cx=(col+.5)*u,cy=(row+.5)*u
+   if(!v){g.fillStyle='#dfcfa6';g.fillRect(cx-2,cy-2,4,4);return}
+   g.globalAlpha=ids.includes(i)?1:.42
+   g.drawImage(fruit,col*u,row*u,u,u);g.fillStyle=digit;g.fillText(v,cx,cy+5)
+   g.globalAlpha=1
+  })
+  g.strokeStyle='#20643b';g.lineWidth=5;g.strokeRect(x*u+2.5,y*u+2.5,(a-x+1)*u-5,(b-y+1)*u-5)
+ }
+ $('prevMove').hidden=$('nextMove').hidden=moves.length===1
+ $('prevMove').onclick=()=>draw(-1);$('nextMove').onclick=()=>draw(1)
+ draw(0)
 }
 let cells=[],score=0,kind='',seed,phase='home',endAt,startAt,loop,drag,tip,portrait,unit,particles=[],anim=0,leaving=false
 function fit(){
@@ -139,6 +187,8 @@ function result(reason=''){
  if(kind==='host'&&peer&&(!reason||reason==='일부 참가자 응답 없음'))return returnToRoom(ranking())
  stopHarvest();phase='result';clearInterval(loop);clearTimeout(grace);view('result');tone([523,660,784,1046])
  $('outcome').textContent=reason||(online()?rankTitle():score>best()?'최고 기록!':'수확 완료!')
+ if(!reason||reason==='일부 참가자 응답 없음')showReview($('detail'))
+ if(!online()&&!$('review').hidden&&score<=best())$('outcome').textContent='시간 종료!'
  $('total').textContent=score+'점';$('detail').textContent=online()?ranking():(kind==='daily'?day()+' · ':'')+'사과 '+score+'개 수확'
  if(!online())try{localStorage.setItem(autoHarvest?'appleAutoBest':'appleBest',Math.max(score,best()))}catch{}
  $('again').textContent=online()?'새 대전 찾기':'한 판 더';$('notice').textContent='';$('summary').hidden=true;shutdown(true)
