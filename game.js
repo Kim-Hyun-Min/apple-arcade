@@ -5,7 +5,7 @@ function apple(c,face=false){
  c.width=c.height=16;let g=c.getContext('2d')
  sprite.forEach((row,y)=>[...row].forEach((v,x)=>{if(v!=' '){g.fillStyle=({k:'#763c2b',d:'#416139',g:'#94c550',w:'#fff2ca',r:skin,s:shadow})[v];g.fillRect(x,y,1,1)}}))
  if(face){g.fillStyle='#422d33';for(let x of [5,10])g.fillRect(x,8,1,2);g.fillRect(7,10,2,1);g.fillStyle='#ffa796';g.fillRect(3,10,2,1);g.fillRect(11,10,2,1)}
- if(face&&autoHarvest&&!c.closest('.seat'))glasses(g)
+ if(face&&autoHarvest&&(!c.closest('.seat')||c.closest('.self.taken')))glasses(g)
 }
 document.querySelectorAll('.fruit').forEach(c=>apple(c,true))
 const fruit=document.createElement('canvas');apple(fruit)

@@ -25,7 +25,7 @@ async function unlockFruit(){
 }
 function updateFruit(){
  $('mascot').setAttribute('aria-pressed',String(autoHarvest))
- $('autoNote').hidden=!autoHarvest; $('best').textContent=(autoHarvest?'자동 최고 기록  ':'나의 최고 기록  ')+best()
+ $('autoNote').hidden=!autoHarvest; $('best').textContent=(autoHarvest?'자동 최고 기록  ':'나의 최고 기록  ')+best()+'점'
  document.querySelectorAll('.fruit').forEach(c=>apple(c,true))
 }
 function stopHarvest(){
@@ -39,7 +39,14 @@ function planHarvest(remaining=[]){
   if(path.length===0){const r=find(cells);if(!r)return finishRound();path=[r]}
   const [r,...rest]=path
   if(inspect(cells,r).sum!==10)return planHarvest()
-  tip=r;render();if(online())previewDrag(r)
+  const distance=Math.max(r[2]-r[0],r[3]-r[1],1)
+  for(let step=0;step<=distance;step++){
+   setTimeout(()=>{
+    if(id!==workId||phase!=='play'||!autoHarvest)return
+    tip=[r[0],r[1],r[0]+Math.round((r[2]-r[0])*step/distance),r[1]+Math.round((r[3]-r[1])*step/distance)]
+    render();if(online())previewDrag(tip)
+   },Math.round(210*step/distance))
+  }
   $('info').textContent='자동 수확 · '+inspect(cells,r).ids.length+'개 선택'
   autoTimer=setTimeout(()=>{
    if(id!==workId||phase!=='play'||!autoHarvest)return
@@ -67,3 +74,4 @@ function planHarvest(remaining=[]){
   worker.postMessage({grid:cells,ms:remaining.length?105:320})
  }catch{choose(remaining)}
 }
+
