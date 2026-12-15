@@ -17,7 +17,7 @@ function landscape(){
  for(let n=0;n<3;n++)for(let x=0;x<w;x+=2){let y=h*(.76+n*.075)+Math.sin(x*.04+n*3)*6;box(x,y,2,h,['#d3df9e','#b7d68a','#94be6f'][n])}
  for(let x=0;x<w;x+=11){box(x,h-13,12,2,'#fff3c9');box(x,h-18,3,13,'#fff9db');box(x+1,h-19,1,1,'#fff9db')}
  for(let side of [0,1]){let x=side?w-7:7;box(x-3,h-40,7,40,'#996644');for(let i=0;i<6;i++){let a=x+(i%3-1)*10,b=h-32-Math.floor(i/3)*12;oval(a,b,13,12,'#558255');oval(a,b-3,12,10,'#78a754');oval(a,b-7,9,5,'#97bf58')}for(let i=0;i<7;i++)g.drawImage(fruit,x+(i*13%33)-19,h-54+i*7%28,7,7)}
- for(let x=2;x<w;x+=5){let y=h-2-(x*7%7);box(x,y-3,1,4,'#54824b');box(x-1,y-4,3,2,x%3?'#fff7c1':'#ff967a')}
+ for(let x=2;x<w;x+=5){let y=h-2-(x*3%7);box(x,y-3,1,4,'#54824b');box(x-1,y-4,3,2,x%3?'#fff7c1':'#ff967a')}
 }
 let sound=true,audio
 function tone(notes){if(!sound)return;try{audio??=new AudioContext();audio.resume();notes.forEach((f,i)=>{let o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+i*.065;o.frequency.value=f;o.type='triangle';g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.19);o.connect(g).connect(audio.destination);o.start(t);o.stop(t+.2)})}catch{}}
@@ -109,10 +109,10 @@ function result(reason=''){
  $('outcome').textContent=reason||(online()?(score===other?'무승부!':score>other?'승리!':'아쉽게 졌어요'):score>best()?'최고 기록!':'수확 완료!')
  $('total').textContent=score+'점';$('detail').textContent=online()?'내 점수 '+score+'점 · 상대 '+other+'점':(kind==='daily'?day()+' · ':'')+'사과 '+score+'개 수확'
  if(!online())try{localStorage.setItem('appleBest',Math.max(score,best()))}catch{}
- $('again').textContent=online()?'새 대전 찾기':'한 판 더';$('notice').textContent='';$('summary').hidden=true;shutdown()
+ $('again').textContent=online()?'새 대전 찾기':'한 판 더';$('notice').textContent='';$('summary').hidden=true;shutdown(true)
 }
 function again(){if(online())connect(kind==='random'?'random':'host');else solo(kind==='daily')}
-async function copyText(t,field,msg){try{await navigator.clipboard.writeText(t);$(msg).textContent='복사했어요!'}catch{let f=$(field);f.hidden=false;f.value=t;f.select();$(msg).textContent='선택한 내용을 복사해 주세요.'}}
+async function copyText(t,field,msg){let display=$(field);display.hidden=false;display.value=t;display.onclick=()=>display.select();try{await navigator.clipboard.writeText(t);$(msg).textContent='복사했어요! 공유할 내용을 직접 선택해도 돼요.'}catch{let f=$(field);f.hidden=false;f.value=t;f.select();$(msg).textContent='선택한 내용을 복사해 주세요.'}}
 function copyScore(){copyText('🍎 사과 수확단 · '+$('mode').textContent+'\n'+$('detail').textContent+'\n'+location.href.split('#')[0],'summary','notice')}
 function leave(){if(['play','count','finished'].includes(phase)&&!leaving){leaving=true;$('info').textContent='한 번 더 누르면 종료해요';$('exit').textContent='종료';return}home()}
 function home(){phase='home';clearInterval(loop);shutdown();kind='';view('lobby');$('best').textContent='나의 최고 기록  '+best()+'점';$('warning').textContent='';if(location.hash)history.replaceState(null,'',location.href.split('#')[0]);landscape()}

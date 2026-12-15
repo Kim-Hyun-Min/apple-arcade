@@ -1,8 +1,8 @@
 let peer,channel,watchdog,grace,remoteDone=false,room='',generation=0
 const prefix='khm-apple-arcade-v1-'
-function shutdown(){
+function shutdown(flush=false){
  generation++;clearTimeout(watchdog);clearTimeout(grace)
- const old=peer;peer=channel=null;if(old)old.destroy()
+ const old=peer;peer=channel=null;if(old){if(flush)setTimeout(()=>old.destroy(),1200);else old.destroy()}
 }
 function send(data){if(channel?.open)channel.send(data)}
 function failed(text){
