@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>사과 수확단 · 합이 10이 되는 사과게임</title>
+<link rel="stylesheet" href="apple.css">
+<body>
+<canvas id="land" aria-hidden="true"></canvas>
+<header><button class="logo" onclick="leave()"><canvas class="fruit"></canvas>사과 수확단</button><div><button id="sound" onclick="toggle()">♫ 소리 켜짐</button> <button onclick="guide()">게임 방법</button></div></header>
+<main>
+<section id="lobby">
+<div class="hero"><div class="orchard"><canvas class="fruit"></canvas><i>✦</i><i>✦</i></div><h1>사과 수확단</h1>
+<p>사과를 드래그해서 합이 <strong>10</strong>이 되면 수확 성공!</p></div>
+<div class="paper">
+<div class="pair"><button class="red" onclick="solo()">혼자 하기</button><button class="gold" onclick="solo(true)">오늘의 퍼즐</button></div>
+<button class="green" onclick="connect('random')">랜덤 매치 <small>1 대 1</small></button>
+<div class="divider">친구와 함께</div>
+<div class="pair"><button onclick="connect('host')">방 만들기</button><form onsubmit="event.preventDefault();join()"><input id="code" placeholder="방 코드" autocomplete="off" inputmode="numeric" maxlength="6" aria-label="방 코드"><button>참여</button></form></div>
+<div id="warning" role="status"></div></div>
+<p id="best"></p>
+</section>
+<section id="wait" class="paper" hidden><canvas class="fruit"></canvas><h2 id="waitTitle"></h2><p id="status" role="status"></p><div id="invite" hidden><h2 id="number"></h2><button class="gold" onclick="copyRoom()">초대 링크 복사</button><input aria-label="초대 링크" id="url" readonly hidden><p id="copied"></p></div><button onclick="home()">로비로 돌아가기</button></section>
+<section id="game" hidden>
+<div class="stats"><b id="mode"></b><span>나 <b id="score">0</b></span><span id="rival" hidden>상대 <b id="other">0</b></span><time id="time">02:00</time></div>
+<div class="meter"><div id="bar"></div></div>
+<div id="field"><canvas id="board" aria-label="숫자 사과판"></canvas><div id="count" hidden></div></div>
+<div class="stats"><span id="info" role="status"></span><button id="hint" onclick="hint()">힌트</button><button id="exit" onclick="leave()">나가기</button></div>
+</section>
+<section id="result" class="paper" hidden><canvas class="fruit"></canvas><h2 id="outcome"></h2><div id="total"></div><p id="detail"></p><button class="gold" onclick="copyScore()">결과 복사</button><textarea id="summary" readonly hidden></textarea><p id="notice" role="status"></p><button id="again" class="green" onclick="again()">한 판 더</button><button onclick="home()">처음으로</button></section>
+<aside id="help" class="paper" hidden><h2>게임 방법</h2><p>마우스나 손가락으로 사각형을 그려 합이 10이 되는 사과를 모으세요. 빈칸은 0으로 계산해요.</p><p>예를 들어 2 + 3 + 5를 한 번에 지우면 3점! 제한 시간은 2분이에요. 지울 수 있는 조합이 없으면 수확이 끝나요.</p><p>대전에서는 같은 배치를 각자 풀어요. 2분 동안 더 많은 사과를 수확한 사람이 이겨요. 혼자 할 때만 힌트를 쓸 수 있어요.</p><p>온라인 대전은 PeerJS로 두 브라우저를 직접 연결해요. 상대에게 네트워크 주소가 보일 수 있어요.</p><button onclick="guide()">닫기</button></aside>
+</main>
+<script src="peer.min.js"></script><script src="game.js"></script><script src="match.js"></script>
+</body></html>
