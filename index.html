@@ -3,11 +3,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>사과 수확단 · 합이 10이 되는 사과게임</title>
-<link rel="stylesheet" href="apple.css?v=9">
+<link rel="stylesheet" href="apple.css?v=10">
 <body>
 <canvas id="land" aria-hidden="true"></canvas>
 <header><button class="logo" onclick="leave()"><canvas class="fruit"></canvas>사과 수확단</button><div><button id="sound" onclick="toggle()">♫ 소리 켜짐</button> <button onclick="guide()">게임 방법</button></div></header>
-<main><label id="color"><canvas class="fruit"></canvas>사과 채도<input aria-label="사과 채도" type="range" min="0" max="200" step="5" value="100" id="sat" oninput="saturate(this.value)"><output id="percent">100%</output><button type="button" onclick="saturate(100)">기본값</button></label>
+<main><div id="color"><div class="palette"><canvas class="fruit"></canvas><label for="shade">사과 색상</label><select id="shade" onchange="setShade(this.value)"><option value="#ee5844">빨강</option><option value="#ea821b">주황</option><option value="#edc837">노랑</option><option value="#52ad54">초록</option><option value="#3886d0">파랑</option><option value="#9260cc">보라</option><option value="#e96598">분홍</option><option value="custom">직접 선택</option></select><input type="color" id="customColor" aria-label="사과 색상 직접 선택" value="#ee5844" oninput="setShade(this.value)"></div><div class="palette"><label for="sat">채도</label><input aria-label="사과 채도" type="range" min="0" max="200" step="5" value="100" id="sat" oninput="saturate(this.value)"><output id="percent">100%</output><button type="button" onclick="setShade('#ee5844');saturate(100)">기본값</button></div></div>
 <section id="lobby">
 <div class="hero"><div class="orchard"><canvas class="fruit"></canvas><i>✦</i><i>✦</i></div><h1>사과 수확단</h1>
 <p>사과를 드래그해서 합이 <strong>10</strong>이 되면 수확 성공!</p></div>
@@ -20,7 +20,7 @@
 <p id="best"></p><small style="background:#fffbeddf;padding:3px;font-size:12px">온라인 대전은 참가자 기기를 직접 연결해요. 게임 방법에서 자세히 볼 수 있어요.</small>
 </section>
 <section id="wait" class="paper" hidden><div class="roomhead"><h2 id="waitTitle"></h2><b id="size"></b></div>
-<form id="identity" onsubmit="event.preventDefault();renamePlayer()"><label for="nick">닉네임</label><input id="nick" autocomplete="off" maxlength="10"><button type="button" onclick="rollName()">랜덤</button><button class="green">변경</button></form>
+<div id="queueTime" hidden><div><span id="queueLabel">자동 시작까지</span><time id="remain" role="timer">00:30</time></div><div class="meter"><div id="remainingBar"></div></div></div><form id="identity" onsubmit="event.preventDefault();renamePlayer()"><label for="nick">닉네임</label><input id="nick" autocomplete="off" maxlength="10"><button type="button" onclick="rollName()">랜덤</button><button class="green">변경</button></form>
 <div id="seats"></div><p id="status" role="status"></p><div id="invite" hidden><h2 id="number"></h2><button class="gold" onclick="copyRoom()">초대 링크 복사</button><input aria-label="초대 링크" id="url" readonly hidden><p id="copied"></p></div><button hidden id="launch" class="green" onclick="launch()">게임 시작</button><button onclick="home()">로비로 돌아가기</button></section>
 <section id="game" hidden><div id="mine">
 <div class="stats"><b id="mode"></b><span>나 <b id="score">0</b></span><span id="rival" hidden><b id="other"></b></span><time id="time">02:00</time></div>
@@ -31,6 +31,6 @@
 <section id="result" class="paper" hidden><canvas class="fruit"></canvas><h2 id="outcome"></h2><div id="total"></div><p id="detail"></p><button class="gold" onclick="copyScore()">결과 복사</button><textarea id="summary" readonly hidden></textarea><p id="notice" role="status"></p><button id="again" class="green" onclick="again()">한 판 더</button><button onclick="home()">처음으로</button></section>
 <aside id="help" class="paper" hidden><h2>게임 방법</h2><p>마우스나 손가락으로 사각형을 그려 합이 10이 되는 사과를 모으세요. 빈칸은 0으로 계산해요.</p><p>예를 들어 2 + 3 + 5를 한 번에 지우면 3점! 제한 시간은 2분이에요. 지울 수 있는 조합이 없으면 수확이 끝나요.</p><p>대전은 2~8명이 같은 배치를 각자 풀어요. 랜덤 매치는 2명부터 30초 후, 만석이면 5초 후 시작해요. 친구 방은 방장이 시작해요. 방장이 나가면 대전이 종료돼요. 2분 동안 더 많은 사과를 수확한 사람이 이겨요. 혼자 할 때만 힌트를 쓸 수 있어요.</p><p>온라인 대전은 PeerJS로 방장과 참가자의 브라우저를 직접 연결해요. 상대에게 네트워크 주소가 보일 수 있어요.</p><button onclick="guide()">닫기</button></aside>
 </main>
-<script src="peer.min.js"></script><script src="game.js?v=8"></script><script src="match.js?v=9"></script>
+<script src="peer.min.js"></script><script src="game.js?v=10"></script><script src="match.js?v=10"></script>
 </body></html>
 

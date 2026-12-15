@@ -21,7 +21,7 @@ function copyRoom(){copyText(location.href.split('#')[0]+'#room='+room,'url','co
 function failed(text){
  if(phase==='result'||phase==='home')return
  if(phase!=='wait'){result('방장 연결이 끊겼어요');return}
- shutdown();$('status').textContent=text;$('invite').hidden=$('launch').hidden=$('identity').hidden=true;$('waitTitle').textContent='연결 안내';$('seats').replaceChildren();$('size').textContent=''
+ shutdown();$('queueTime').hidden=true;$('status').textContent=text;$('invite').hidden=$('launch').hidden=$('identity').hidden=true;$('waitTitle').textContent='연결 안내';$('seats').replaceChildren();$('size').textContent=''
 }
 function packet(c,m){if(c?.open)try{c.send(m)}catch{}}
 function broadcast(m,except=-1){for(let [id,c] of links)if(id!==except)packet(c,m)}
@@ -56,7 +56,15 @@ function paintSeats(){
 }
 function countLabel(){
  if(phase!=='wait'||!players.length)return
- $('status').textContent=kind==='random'?(due?Math.max(0,Math.ceil((due-Date.now())/1000))+'초 뒤 자동 시작 · 최대 8명':'다른 플레이어를 기다리고 있어요.'):(host?'2명부터 시작할 수 있어요.':'방장이 시작할 때까지 기다려 주세요.')
+ if(kind!=='random'){
+  $('status').textContent=host?'2명부터 시작할 수 있어요.':'방장이 시작할 때까지 기다려 주세요.'
+  return
+ }
+ const ms=due?Math.max(0,due-Date.now()):30000
+ $('remain').textContent='00:'+String(Math.ceil(ms/1000)).padStart(2,'0')
+ $('remainingBar').style.width=Math.min(100,ms/(players.length===8?50:300))+'%'
+ $('queueLabel').textContent=due?'자동 시작까지':'2명부터 자동 시작'
+ $('status').textContent=due?'입장이 끝나면 3초 동안 준비해요.':'다른 플레이어를 기다리고 있어요.'
 }
 function sync(){
  if(kind==='random'){
@@ -76,7 +84,7 @@ function launch(){
 }
 function connect(type,code=''){
  shutdown();phase='wait';kind=type;room=code||String(100000+randomSeed()%900000);queue=0
- view('wait');window.scrollTo(0,0);$('invite').hidden=$('url').hidden=$('launch').hidden=true;$('identity').hidden=false;$('copied').textContent=''
+ $('queueTime').hidden=kind!=='random';view('wait');window.scrollTo(0,0);$('invite').hidden=$('url').hidden=$('launch').hidden=true;$('identity').hidden=false;$('copied').textContent=''
  $('nick').value=nickname()
  $('waitTitle').textContent=type==='random'?'랜덤 매치':type==='guest'?'친구 대전':'친구 초대'
  if(!window.Peer)return failed('대전 모듈을 불러오지 못했어요. 새로고침해 주세요.')
@@ -88,7 +96,7 @@ function retry(next=false){
 }
 function openPeer(isHost){
  shutdown();const token=generation
- host=isHost;players=[];me=host?0:-1;paintSeats();$('status').textContent='연결 중…'
+ $('remain').textContent='00:30';$('queueLabel').textContent='2명부터 자동 시작';$('remainingBar').style.width='100%';host=isHost;players=[];me=host?0:-1;paintSeats();$('status').textContent='연결 중…'
  const id=prefix+(kind==='random'?'queue-'+queue:room)
  const p=peer=new Peer(host?id:undefined,{debug:0})
  watchdog=setTimeout(()=>failed('연결 시간이 초과됐어요. 다시 시도해 주세요.'),16000)
@@ -207,7 +215,7 @@ function mini(p){
  g.font='bold 13px Arial';g.textAlign='center';g.textBaseline='middle'
  p.grid.forEach((v,i)=>{
   const x=i%17*20,y=Math.floor(i/17)*20
-  if(v){g.drawImage(fruit,x,y,20,20);g.fillStyle='white';g.fillText(v,x+10,y+12)}
+  if(v){g.drawImage(fruit,x,y,20,20);g.fillStyle=digit;g.fillText(v,x+10,y+12)}
   else if(p.flash?.includes(i)){g.fillStyle='#f6ad22';g.fillRect(x+2,y+8,16,4);g.fillRect(x+8,y+2,4,16)}
  })
  if(p.drag){
@@ -229,6 +237,7 @@ function checkEnd(){
  if(!host&&players.find(p=>p.id===0)?.left)return result('방장 연결이 끊겼어요')
  clearTimeout(grace);grace=setTimeout(()=>{if(phase==='finished')result('일부 참가자 응답 없음')},Math.max(5000,endAt-Date.now()+5000))
 }
+try{setShade(localStorage.getItem('appleShade')||'#ee5844')}catch{setShade('#ee5844')}
 try{saturate(localStorage.getItem('appleColor')??100)}catch{saturate(100)}
 landscape()
 if(/^#room=\d{6}$/.test(location.hash)){

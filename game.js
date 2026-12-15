@@ -1,8 +1,9 @@
 const $=id=>document.getElementById(id),board=$('board'),ctx=board.getContext('2d')
+let skin='#ee5844',shadow='#c94135',digit='#fff'
 const sprite=['         dd     ','       kdgggd   ','       kdgdd    ','   kkkkdk kkk   ','  krrrrrkrrrrk  ',' krrwwrrrrrrrrk ',' krwwrrrrrrrrrk ',' krwrrrrrrrrrrk ',' krrrrrrrrrrrrk ',' krrrrrrrrrrrsk ',' krrrrrrrrrrssk ','  krrrrrrrrssk  ','  krrrrrrrsssk  ','   krrrsssssk   ','    kkkk kkk    ','                ']
 function apple(c,face=false){
  c.width=c.height=16;let g=c.getContext('2d')
- sprite.forEach((row,y)=>[...row].forEach((v,x)=>{if(v!=' '){g.fillStyle=({k:'#763c2b',d:'#416139',g:'#94c550',w:'#fff2ca',r:'#ee5844',s:'#c94135'})[v];g.fillRect(x,y,1,1)}}))
+ sprite.forEach((row,y)=>[...row].forEach((v,x)=>{if(v!=' '){g.fillStyle=({k:'#763c2b',d:'#416139',g:'#94c550',w:'#fff2ca',r:skin,s:shadow})[v];g.fillRect(x,y,1,1)}}))
  if(face){g.fillStyle='#422d33';for(let x of [5,10])g.fillRect(x,8,1,2);g.fillRect(7,10,2,1);g.fillStyle='#ffa796';g.fillRect(3,10,2,1);g.fillRect(11,10,2,1)}
 }
 document.querySelectorAll('.fruit').forEach(c=>apple(c,true))
@@ -56,7 +57,7 @@ function render(){
   let [x,y]=coords(i),cx=(x+.5)*u,cy=(y+.5)*u
   if(!cells[i]){g.fillStyle='#e0d3ae';g.fillRect(cx-u*.04,cy-u*.04,u*.08,u*.08);continue}
   g.drawImage(fruit,Math.round(x*u),Math.round(y*u),Math.round(u),Math.round(u))
-  g.font='bold '+Math.round(u*.53)+'px Arial';g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.fillText(cells[i],cx,cy+u*.09)
+  g.font='bold '+Math.round(u*.53)+'px Arial';g.fillStyle=digit;g.textAlign='center';g.textBaseline='middle';g.fillText(cells[i],cx,cy+u*.09)
  }
  if(r){let [x,y]=coords(r[1]*17+r[0]),[a,b]=coords(r[3]*17+r[2])
  g.fillStyle=good?'#75fa8544':'#ffe47059';g.strokeStyle=good?'#226e3f':'#7f5525';g.lineWidth=u*.065
@@ -83,7 +84,7 @@ board.onpointerup=e=>{
 }
 function hint(){if(phase!=='play'||online())return;tip=find(cells);$('info').textContent='초록색 칸을 드래그하세요';render()}
 function online(){return kind==='host'||kind==='guest'||kind==='random'}
-function solo(daily=false){kind=daily?'daily':'solo';tone([523]);start(daily?Number(day().replaceAll('-','')):randomSeed(),Date.now()+1000)}
+function solo(daily=false){kind=daily?'daily':'solo';start(daily?Number(day().replaceAll('-','')):randomSeed(),Date.now()+3000)}
 function start(n,when){
  seed=n;startAt=when;endAt=when+120000;phase='count';cells=generate(n);score=0;particles=[];drag=tip=null;leaving=false
  view('game');$('mode').textContent=kind==='daily'?'오늘의 퍼즐':online()?(kind==='random'?'랜덤 매치':'친구 대전'):'혼자 하기'
@@ -92,7 +93,7 @@ function start(n,when){
 }
 function tick(){
  const now=Date.now()
- if(now<startAt){$('count').textContent=Math.ceil((startAt-now)/1000);$('time').textContent='02:00';$('bar').style.width='100%';return}
+ if(now<startAt){const text=String(Math.ceil((startAt-now)/1000));if($('count').textContent!==text){$('count').textContent=text;tone([360])}$('time').textContent='02:00';$('bar').style.width='100%';return}
  if(phase==='count'){phase='play';$('count').hidden=true;tone([660,880])}
  let left=Math.max(0,Math.ceil((endAt-now)/1000))
  $('time').textContent=String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0');$('bar').style.width=left/1.2+'%'
@@ -118,3 +119,22 @@ function copyScore(){copyText('🍎 사과 수확단 · '+$('mode').textContent+
 function leave(){if(['play','count','finished'].includes(phase)&&!leaving){leaving=true;$('info').textContent='한 번 더 누르면 종료해요';$('exit').textContent='종료';return}home()}
 function home(){phase='home';clearInterval(loop);shutdown();kind='';view('lobby');$('best').textContent='나의 최고 기록  '+best()+'점';$('warning').textContent='';if(location.hash)history.replaceState(null,'',location.href.split('#')[0]);landscape()}
 
+
+function setShade(value){
+ if(value==='custom'){
+  value=$('customColor').value
+  if($('customColor').showPicker)try{$('customColor').showPicker()}catch{}
+  else $('customColor').click()
+ }
+ if(!/^#[0-9a-f]{6}$/i.test(value))value='#ee5844'
+ skin=value.toLowerCase()
+ const rgb=skin.slice(1).match(/../g).map(v=>parseInt(v,16))
+ shadow=skin==='#ee5844'?'#c94135':'rgb('+rgb.map(v=>Math.round(v*.72)).join(',')+')'
+ digit=rgb[0]*.2126+rgb[1]*.7152+rgb[2]*.0722>139?'#242526':'#fff'
+ $('customColor').value=skin
+ $('shade').value=Array.from($('shade').options).some(o=>o.value===skin)?skin:'custom'
+ document.querySelectorAll('.fruit').forEach(c=>apple(c,true))
+ apple(fruit);landscape()
+ if(!$('game').hidden){render();if(online())players.filter(p=>p.id!==me).forEach(mini)}
+ try{localStorage.setItem('appleShade',skin)}catch{}
+}
