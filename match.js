@@ -25,7 +25,7 @@ function failed(text){
 }
 function packet(c,m){if(c?.open)try{c.send(m)}catch{}}
 function broadcast(m,except=-1){for(let [id,c] of links)if(id!==except)packet(c,m)}
-function roster(){return players.map(p=>({id:p.id,name:p.name}))}
+function roster(){return players.map(p=>({id:p.id,name:p.name,auto:p.auto}))}
 function validList(a){return Array.isArray(a)&&a.length>=1&&a.length<=8&&a.every(p=>p&&Number.isInteger(p.id)&&p.id>=0&&p.id<8&&cleanName(p.name))&&new Set(a.map(p=>p.id)).size===a.length}
 function uniqueName(n,id){
  let name=cleanName(n)||nickname()
@@ -46,9 +46,9 @@ function paintSeats(){
  for(let i=0;i<8;i++){
   const p=players.find(x=>x.id===i),el=document.createElement('div')
   el.className='seat'+(p?' taken':'')+(i===me&&p?' self':'')
-  let icon=document.createElement('canvas');icon.className='fruit';apple(icon,true)
+  let icon=document.createElement('canvas');icon.className='fruit';apple(icon,true);if(p?.auto)glasses(icon.getContext('2d'))
   let name=document.createElement('b'),type=document.createElement('small')
-  name.textContent=p?p.name:'빈자리';type.textContent=p?[i===me?'나':'',i===0&&kind!=='random'?'방장':''].filter(Boolean).join(' · ')||'참가자':(i+1)+'번'
+  name.textContent=p?p.name:'빈자리';type.textContent=p?[p.auto?'자동':'',i===me?'나':'',i===0&&kind!=='random'?'방장':''].filter(Boolean).join(' · ')||'참가자':(i+1)+'번'
   el.append(icon,name,type);$('seats').append(el)
  }
  $('launch').hidden=!(host&&kind==='host'&&players.length);$('launch').disabled=players.length<2
@@ -112,7 +112,7 @@ function openPeer(isHost){
  p.on('open',()=>{
   if(token!==generation)return
   if(host){
-   clearTimeout(watchdog);players=[{id:0,name:cleanName($('nick').value)||nickname()}];sync()
+   clearTimeout(watchdog);players=[{id:0,auto:autoHarvest,name:cleanName($('nick').value)||nickname()}];sync()
    if(kind==='host'){$('invite').hidden=false;$('number').textContent=room}
   }else bind(p.connect(id,{reliable:true}))
  })
@@ -129,7 +129,7 @@ function openPeer(isHost){
   c.on('close',lost);c.on('error',lost)
   c.on('open',()=>{
    if(token!==generation)return c.close()
-   if(!host){links.set(0,c);packet(c,{type:'join',name:$('nick').value})}
+   if(!host){links.set(0,c);packet(c,{type:'join',auto:autoHarvest,name:$('nick').value})}
    else setTimeout(()=>{if(slot<0)c.close()},7000)
   })
   c.on('data',m=>{
@@ -138,7 +138,7 @@ function openPeer(isHost){
     if(m.type!=='join')return
     if(phase!=='wait'||players.length>=8){packet(c,{type:'full'});setTimeout(()=>c.close(),500);return}
     slot=[1,2,3,4,5,6,7].find(i=>!links.has(i));links.set(slot,c)
-    players.push({id:slot,name:uniqueName(m.name,slot)});sync();c.pingAt=Date.now();packet(c,{type:'ping'});return
+    players.push({id:slot,auto:m.auto===true,name:uniqueName(m.name,slot)});sync();c.pingAt=Date.now();packet(c,{type:'ping'});return
    }
    if(links.get(slot)!==c)return
    if(phase==='wait'){
@@ -150,7 +150,7 @@ function openPeer(isHost){
     if(m.type==='ping')return packet(c,{type:'pong'})
     if(m.type==='full'){if(kind==='random')return retry(true);return failed('이미 8명이 모두 모였어요.')}
     if(!validList(m.list)||!m.list.some(x=>x.id===m.id))return
-    players=m.list.map(x=>({id:x.id,name:cleanName(x.name)}));me=m.id
+    players=m.list.map(x=>({id:x.id,auto:x.auto===true,name:cleanName(x.name)}));me=m.id
     if(m.type==='seats'){
      clearTimeout(watchdog);due=m.left?Date.now()+Math.min(30000,m.left):0
      if(document.activeElement!==$('nick'))$('nick').value=players.find(p=>p.id===me).name
@@ -203,7 +203,7 @@ function watchPlayers(){
   if(p.id===me)continue
   const box=document.createElement('article'),head=document.createElement('div')
   p.canvas=document.createElement('canvas');p.canvas.width=340;p.canvas.height=200
-  p.title=document.createElement('span');p.title.textContent=p.name
+  p.title=document.createElement('span');p.title.textContent=(p.auto?'[자동] ':'')+p.name
   p.points=document.createElement('b');head.append(p.title,p.points);box.append(head,p.canvas);$('watch').append(box);mini(p)
  }
  $('watch').className=players.length<=3?'few':'many'
@@ -230,7 +230,7 @@ function running(){return players.filter(x=>!x.left).sort((a,b)=>b.score-a.score
 function place(p){return 1+running().filter(x=>x.score>p.score).length}
 function updateRank(){const mine=players.find(x=>x.id===me);$('other').textContent=place(mine)+'위 / '+running().length+'명'}
 function rankTitle(){const mine=players.find(x=>x.id===me);return (running().filter(x=>x.score===mine.score).length>1?'공동 ':'')+place(mine)+'위!'}
-function ranking(){return running().map(x=>place(x)+'위  '+x.name+(x.id===me?' (나)':'')+'  '+x.score+'점').join('\n')}
+function ranking(){return running().map(x=>place(x)+'위  '+(x.auto?'[자동] ':'')+x.name+(x.id===me?' (나)':'')+'  '+x.score+'점').join('\n')}
 function checkEnd(){
  if(phase!=='finished')return
  if(players.every(p=>p.done))return result()

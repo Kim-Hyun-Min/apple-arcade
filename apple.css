@@ -75,3 +75,10 @@ body.playing main{width:min(98%,1480px)}
 #count{font-size:clamp(34px,7vw,68px);font-weight:bold;color:#973128}
 @media(max-width:600px) and (orientation:portrait){#color{gap:4px 9px}.palette{gap:5px}#shade{font-size:13px}#sat{width:100px}#game.multi #mine{width:clamp(266px,calc((100svh - 383px)*.58824),100%)}}
 
+
+#mascot{padding:0;background:none;box-shadow:none;border:none;display:block}
+#unlock{flex-wrap:wrap;width:min(100%,360px);margin:8px auto}
+#unlock input{width:0;flex:1;padding:8px;font-size:16px}
+#unlock button{padding:8px 12px}
+#unlockNote:not(:empty){width:100%;color:#983023}
+#autoNote{font-size:14px;color:#295426;background:#e4f3ce;margin:6px auto;padding:4px 9px;width:fit-content}
