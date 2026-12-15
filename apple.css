@@ -118,3 +118,20 @@ body.playing main{width:min(98%,1480px)}
  #board{width:min(100cqw,170cqh);aspect-ratio:17/10}
  #watch,#watch.few{width:26%;height:100%;max-height:none;overflow:auto;touch-action:pan-y;grid-template-columns:1fr}
 }
+
+.seat:has(.kick),#watch article:has(.kick){position:relative}
+.kick,.kickActions button{font-size:12px;line-height:1.25;padding:5px 7px;border:1px solid #a96c51;color:#883420;background:#fff5dc;box-shadow:none}
+.kick{position:absolute;right:4px;top:4px}
+.kickActions{position:absolute;inset:auto 0 0;background:#fff4cc;border-radius:4px;display:flex;justify-content:center;gap:4px;padding:4px}
+.kickActions button:first-child{background:#ffb29f;color:#60271c}
+.kickActions button:last-child{color:#454936;border-color:#8d885d;background:#fffbed}
+#watch article .kick{top:auto;bottom:3px;right:3px;padding:3px 6px}
+#watch article .kickActions{background:#fff4ccf5;max-width:100%;padding:2px;gap:2px;white-space:normal}
+#watch article .kickActions button{padding:4px 2px;font-size:11px}
+#watch .gone .kick,#watch .gone .kickActions{display:none}
+@media(max-width:620px){
+ .seat:has(.kick){grid-template-columns:28px minmax(0,1fr);padding-bottom:4px}
+ .seat .kick{position:static;grid-column:1/-1;justify-self:stretch;margin:3px 2px 0}
+ .seat .kickActions{position:static;grid-column:1/-1;padding:3px 0 0}
+ .seat .kickActions button{padding:5px 4px}
+}
