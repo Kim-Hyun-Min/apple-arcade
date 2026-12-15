@@ -120,6 +120,7 @@ function finishRound(completed=true){
 }
 function result(reason=''){
  if(phase==='result')return
+ if(kind==='host'&&peer&&(!reason||reason==='일부 참가자 응답 없음'))return returnToRoom(ranking())
  stopHarvest();phase='result';clearInterval(loop);clearTimeout(grace);view('result');tone([523,660,784,1046])
  $('outcome').textContent=reason||(online()?rankTitle():score>best()?'최고 기록!':'수확 완료!')
  $('total').textContent=score+'점';$('detail').textContent=online()?ranking():(kind==='daily'?day()+' · ':'')+'사과 '+score+'개 수확'

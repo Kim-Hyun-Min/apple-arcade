@@ -86,3 +86,5 @@ body.playing main{width:min(98%,1480px)}
 #count.waiting{font-size:clamp(24px,4vw,44px);color:#355f30;background:#fffbedba;text-shadow:0 2px #fff}
 #watch article div{flex-wrap:wrap}
 #watch article b{font-size:12px}
+
+#previous{border-top:2px dashed #b6bd91;margin-top:14px;padding:12px 0 4px}#previous summary{cursor:pointer;font-weight:bold}#previousScores{white-space:pre-line;line-height:1.6}#previousText{width:100%}#previousNotice:empty{display:none}

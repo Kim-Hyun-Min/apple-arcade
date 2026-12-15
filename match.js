@@ -57,7 +57,7 @@ function paintSeats(){
 function countLabel(){
  if(phase!=='wait'||!players.length)return
  if(kind!=='random'){
-  $('status').textContent=host?'2명부터 시작할 수 있어요.':'방장이 시작할 때까지 기다려 주세요.'
+  $('status').textContent=host?(players.length<2?'2명부터 시작할 수 있어요.':'경기가 끝나도 이 방에서 다시 시작할 수 있어요.'):'방장이 시작할 때까지 기다려 주세요.'
   return
  }
  const ms=due?Math.max(0,due-Date.now()):30000
@@ -80,10 +80,12 @@ function launch(){
  clearInterval(countTimer)
  const n=randomSeed()
  for(let [id,c] of links)packet(c,{type:'start',n,id,list:roster(),delay:3000-(c.lag||0)})
- start(n,Date.now()+3000);peer.disconnect()
+ start(n,Date.now()+3000);if(kind==='random')peer.disconnect()
 }
 function connect(type,code=''){
  shutdown();phase='wait';kind=type;room=code||String(100000+randomSeed()%900000);queue=0
+ $('previous').hidden=true;$('launch').textContent='게임 시작'
+ $('leaveRoom').textContent=type==='host'?'방 닫기':type==='guest'?'방 나가기':'로비로 돌아가기'
  $('queueTime').hidden=kind!=='random';view('wait');window.scrollTo(0,0);$('invite').hidden=$('url').hidden=$('launch').hidden=true;$('identity').hidden=false;$('copied').textContent=''
  $('nick').value=nickname()
  $('waitTitle').textContent=type==='random'?'랜덤 매치':type==='guest'?'친구 대전':'친구 초대'
@@ -124,7 +126,7 @@ function openPeer(isHost){
    links.delete(slot)
    if(!host){if(kind==='random'&&phase==='wait')return retry();return failed('방장 연결이 종료됐어요.')}
    if(phase==='wait'){players=players.filter(x=>x.id!==slot);sync()}
-   else if(!players.find(x=>x.id===slot)?.done){broadcast({type:'left',id:slot});applyEvent(slot,'left')}
+   else if(!players.find(x=>x.id===slot)?.done){broadcast({type:'left',id:slot,n:seed});applyEvent(slot,'left')}
   }
   c.on('close',lost);c.on('error',lost)
   c.on('open',()=>{
@@ -136,7 +138,7 @@ function openPeer(isHost){
    if(token!==generation||!m||typeof m!=='object')return
    if(host&&slot<0){
     if(m.type!=='join')return
-    if(phase!=='wait'||players.length>=8){packet(c,{type:'full'});setTimeout(()=>c.close(),500);return}
+    if(phase!=='wait'||players.length>=8){packet(c,{type:phase==='wait'||kind==='random'?'full':'busy'});setTimeout(()=>c.close(),500);return}
     slot=[1,2,3,4,5,6,7].find(i=>!links.has(i));links.set(slot,c)
     players.push({id:slot,name:uniqueName(m.name,slot)});sync();c.pingAt=Date.now();packet(c,{type:'ping'});return
    }
@@ -148,6 +150,7 @@ function openPeer(isHost){
      return
     }
     if(m.type==='ping')return packet(c,{type:'pong'})
+    if(m.type==='busy')return failed('지금 경기 중이에요. 경기가 끝나면 같은 코드로 참여해 주세요.')
     if(m.type==='full'){if(kind==='random')return retry(true);return failed('이미 8명이 모두 모였어요.')}
     if(!validList(m.list)||!m.list.some(x=>x.id===m.id))return
     players=m.list.map(x=>({id:x.id,name:cleanName(x.name)}));me=m.id
@@ -160,14 +163,18 @@ function openPeer(isHost){
     return
    }
    if(!['play','finished','count'].includes(phase))return
+   if(kind==='guest'&&m.type==='roundEnd'&&m.n===seed&&typeof m.summary==='string'){
+    return returnToRoom(m.summary.slice(0,600))
+   }
+   if(kind!=='random'&&m.n!==seed)return
    const from=host?slot:m.id
    if(from===me||!['move','drag','done','left'].includes(m.type)||(host&&m.type==='left'))return
-   if(applyEvent(from,m.type,m.r)&&host)broadcast({type:m.type,id:from,r:m.r},slot)
+   if(applyEvent(from,m.type,m.r)&&host)broadcast({type:m.type,id:from,r:m.r,n:seed},slot)
   })
  }
 }
 function publish(type,r){
- const event={type,id:me,r}
+ const event={type,id:me,r,n:seed}
  if(host)broadcast(event);else packet(links.get(0),event)
  const p=players.find(p=>p.id===me)
  if(p){p.score=score;if(type==='done'){p.done=true;p.finishMs=r};if(type==='move')updateRank()}
@@ -244,14 +251,41 @@ function rankTitle(){
  const mine=players.find(x=>x.id===me)
  return (running().filter(x=>compareRank(x,mine)===0).length>1?'공동 ':'')+place(mine)+'위!'
 }
-function ranking(){
- return running().map(x=>place(x)+'위  '+x.name+(x.id===me?' (나)':'')+'  '+x.score+'점'+(x.finishMs!=null?' · '+(x.finishMs/1000).toFixed(3)+'초':'')).join('\n')
+function ranking(viewer=me){
+ return running().map(x=>place(x)+'위  '+x.name+(x.id===viewer?' (나)':'')+'  '+x.score+'점'+(x.finishMs!=null?' · '+(x.finishMs/1000).toFixed(3)+'초':'')).join('\n')
+}
+function copyPrevious(){
+ copyText('🍎 사과 수확단 · 친구 대전\n'+$('previousScores').textContent+'\n'+location.href.split('#')[0],'previousText','previousNotice')
+}
+function returnToRoom(summary){
+ stopHarvest();clearInterval(loop);clearTimeout(grace);drag=tip=null;leaving=false
+ for(const p of players)clearTimeout(p.fade)
+ if(host){
+  for(const [id,c] of links)packet(c,{type:'roundEnd',n:seed,summary:ranking(id)})
+  for(const [id,c] of links)if(!c.open)links.delete(id)
+ }
+ players=roster().filter(p=>!host||p.id===0||links.has(p.id))
+ phase='wait';view('wait');tone([523,660,784,1046])
+ $('previousScores').textContent=summary
+ $('previousNotice').textContent=$('copied').textContent=''
+ $('previousText').hidden=$('url').hidden=true
+ $('previous').hidden=false;$('previous').open=true
+ $('launch').textContent='다시 시작'
+ $('invite').hidden=false;$('number').textContent=room
+ $('waitTitle').textContent='친구 대전'
+ if(host)sync();else paintSeats()
+ window.scrollTo(0,0)
 }
 function checkEnd(){
  if(phase!=='finished'||Date.now()<endAt)return
  clearInterval(loop)
  $('time').textContent='00:00';$('bar').style.width='0%'
  $('info').textContent='점수 집계 중'
+ if(kind==='guest'){
+  clearTimeout(grace)
+  grace=setTimeout(()=>{if(phase==='finished')result('방장 응답 없음')},15000)
+  return
+ }
  if(players.every(p=>p.done))return result()
  clearTimeout(grace)
  grace=setTimeout(()=>{if(phase==='finished')result('일부 참가자 응답 없음')},5000)
