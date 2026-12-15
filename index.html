@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>사과 수확단 · 합이 10이 되는 사과게임</title>
-<link rel="stylesheet" href="apple.css?v=8">
+<link rel="stylesheet" href="apple.css?v=9">
 <body>
 <canvas id="land" aria-hidden="true"></canvas>
 <header><button class="logo" onclick="leave()"><canvas class="fruit"></canvas>사과 수확단</button><div><button id="sound" onclick="toggle()">♫ 소리 켜짐</button> <button onclick="guide()">게임 방법</button></div></header>
@@ -31,5 +31,6 @@
 <section id="result" class="paper" hidden><canvas class="fruit"></canvas><h2 id="outcome"></h2><div id="total"></div><p id="detail"></p><button class="gold" onclick="copyScore()">결과 복사</button><textarea id="summary" readonly hidden></textarea><p id="notice" role="status"></p><button id="again" class="green" onclick="again()">한 판 더</button><button onclick="home()">처음으로</button></section>
 <aside id="help" class="paper" hidden><h2>게임 방법</h2><p>마우스나 손가락으로 사각형을 그려 합이 10이 되는 사과를 모으세요. 빈칸은 0으로 계산해요.</p><p>예를 들어 2 + 3 + 5를 한 번에 지우면 3점! 제한 시간은 2분이에요. 지울 수 있는 조합이 없으면 수확이 끝나요.</p><p>대전은 2~8명이 같은 배치를 각자 풀어요. 랜덤 매치는 2명부터 30초 후, 만석이면 5초 후 시작해요. 친구 방은 방장이 시작해요. 방장이 나가면 대전이 종료돼요. 2분 동안 더 많은 사과를 수확한 사람이 이겨요. 혼자 할 때만 힌트를 쓸 수 있어요.</p><p>온라인 대전은 PeerJS로 방장과 참가자의 브라우저를 직접 연결해요. 상대에게 네트워크 주소가 보일 수 있어요.</p><button onclick="guide()">닫기</button></aside>
 </main>
-<script src="peer.min.js"></script><script src="game.js?v=8"></script><script src="match.js?v=8"></script>
+<script src="peer.min.js"></script><script src="game.js?v=8"></script><script src="match.js?v=9"></script>
 </body></html>
+

@@ -58,3 +58,8 @@ body.playing main{width:min(98%,1480px)}
  #watch{max-height:90svh;overflow-y:auto;align-content:start}
  .stats,.stats time,.stats button,#info{font-size:12px}
 }
+#wait .seat .fruit{width:32px;height:32px}
+#wait .seat{padding:7px 3px}
+#wait{gap:10px;margin-top:0}
+#wait .roomhead{line-height:1.25}
+@media(max-width:620px){#wait .seat .fruit{width:26px;height:26px}}

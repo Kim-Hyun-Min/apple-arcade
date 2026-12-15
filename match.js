@@ -72,7 +72,7 @@ function launch(){
  clearInterval(countTimer)
  const n=randomSeed()
  for(let [id,c] of links)packet(c,{type:'start',n,id,list:roster(),delay:3000-(c.lag||0)})
- peer.disconnect();start(n,Date.now()+3000)
+ start(n,Date.now()+3000);peer.disconnect()
 }
 function connect(type,code=''){
  shutdown();phase='wait';kind=type;room=code||String(100000+randomSeed()%900000);queue=0
@@ -234,3 +234,4 @@ landscape()
 if(/^#room=\d{6}$/.test(location.hash)){
  $('code').value=location.hash.slice(6);$('warning').textContent='초대 코드가 입력됐어요. 참여를 눌러 주세요.';$('best').textContent='나의 최고 기록  '+best()+'점'
 }else home()
+
