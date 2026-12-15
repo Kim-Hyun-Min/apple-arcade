@@ -88,3 +88,33 @@ body.playing main{width:min(98%,1480px)}
 #watch article b{font-size:12px}
 
 #previous{border-top:2px dashed #b6bd91;margin-top:14px;padding:12px 0 4px}#previous summary{cursor:pointer;font-weight:bold}#previousScores{white-space:pre-line;line-height:1.6}#previousText{width:100%}#previousNotice:empty{display:none}
+
+#colorsToggle{display:none}
+@media (pointer:coarse) and (max-width:620px), (pointer:coarse) and (max-height:520px) and (orientation:landscape){
+ html:has(body.playing),body.playing{overflow:hidden;overscroll-behavior:none}
+ body.playing{position:fixed;inset:0;height:100svh;min-height:0;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);user-select:none;-webkit-user-select:none}
+ body.playing header{margin:0 auto;padding:3px 0}
+ body.playing #colorsToggle{display:block}
+ body.playing #color{display:none}
+ body.playing.colorsOpen #color{display:flex;position:absolute;top:46px;left:1%;right:1%;z-index:2}
+ body.playing main{min-height:0;flex:1;padding:0 0 4px;margin:0 auto}
+ body.playing #game{width:100%;min-width:0;height:100%;padding:4px}
+ body.playing #game.multi{display:flex;flex-direction:column;gap:4px}
+ body.playing #game #mine{display:flex;flex-direction:column;width:100%;height:100%;min-height:0;flex:1;margin:0}
+ #mine .stats{min-height:28px;gap:3px;font-size:12px;line-height:1.2}
+ #mine .stats button{padding:5px 9px}
+ #mine .meter{flex:none;height:5px;margin:3px 0}
+ #field{flex:1;min-height:0;container-type:size;display:grid;place-items:center;grid-template-columns:100%;grid-template-rows:100%;margin:0 0 3px;touch-action:none;-webkit-touch-callout:none}
+ #board{width:min(100cqw,58.823529cqh);height:auto;aspect-ratio:10/17;-webkit-tap-highlight-color:transparent}
+ #watch,#watch.few{flex:none;width:100%;height:clamp(66px,11svh,104px);margin:0;overflow-y:hidden;touch-action:pan-x;overscroll-behavior:contain}
+ #watch article{flex:0 0 clamp(77px,13svh,124px);padding:2px}
+ #watch article div{font-size:11px;gap:2px;line-height:15px;padding:0}
+ #watch article span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ #watch article b{font-size:10px}
+}
+@media (pointer:coarse) and (max-height:520px) and (orientation:landscape), (pointer:coarse) and (max-width:620px) and (orientation:landscape){
+ body.playing header,body.playing.colorsOpen #color{display:none}
+ body.playing #game.multi{flex-direction:row}
+ #board{width:min(100cqw,170cqh);aspect-ratio:17/10}
+ #watch,#watch.few{width:26%;height:100%;max-height:none;overflow:auto;touch-action:pan-y;grid-template-columns:1fr}
+}

@@ -25,7 +25,10 @@ let sound=true,audio
 function tone(notes){if(!sound)return;try{audio??=new AudioContext();audio.resume();notes.forEach((f,i)=>{let o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+i*.065;o.frequency.value=f;o.type='triangle';g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.19);o.connect(g).connect(audio.destination);o.start(t);o.stop(t+.2)})}catch{}}
 function toggle(){sound=!sound;$('sound').textContent='♫ 소리 '+(sound?'켜짐':'꺼짐');tone([660])}
 function guide(){$('help').hidden=!$('help').hidden;if(!$('help').hidden)$('help').scrollIntoView({block:'nearest'})}
-function view(id){$('unlock').hidden=true;$('phrase').value='';for(let x of ['lobby','game','result','wait','help'])$(x).hidden=x!==id;document.body.classList.toggle('playing',id==='game');$('color').hidden=!['lobby','game','wait'].includes(id)}
+function closeColors(){
+ document.body.classList.remove('colorsOpen');$('colorsToggle').setAttribute('aria-expanded','false')
+}
+function view(id){closeColors();$('unlock').hidden=true;$('phrase').value='';for(let x of ['lobby','game','result','wait','help'])$(x).hidden=x!==id;document.body.classList.toggle('playing',id==='game');$('color').hidden=!['lobby','game','wait'].includes(id)}
 const day=()=>new Date(Date.now()+32400000).toISOString().slice(0,10)
 const randomSeed=()=>crypto.getRandomValues(new Uint32Array(1))[0]
 function generate(seed){const a=[];for(let i=0;i<170;i++){seed=(Math.imul(seed,1664525)+1013904223)>>>0;a.push(1+Math.floor(seed*9/4294967296))}return a}
@@ -49,7 +52,21 @@ function fit(){
  const d=Math.min(devicePixelRatio,3)
  board.width=Math.round(board.clientWidth*d);board.height=Math.round(board.clientHeight*d);unit=board.width/(portrait?10:17);drag=null;render()
 }
-window.addEventListener('resize',fit)
+const phone=matchMedia('(pointer:coarse) and (max-width:620px), (pointer:coarse) and (max-height:520px) and (orientation:landscape)')
+function resizeGame(){
+ if(phone.matches&&!$('game').hidden&&portrait===matchMedia('(max-width:620px) and (orientation:portrait)').matches){
+  const d=Math.min(devicePixelRatio,3)
+  if(board.width===Math.round(board.clientWidth*d)&&board.height===Math.round(board.clientHeight*d))return
+ }
+ fit()
+}
+window.addEventListener('resize',resizeGame)
+if(window.ResizeObserver)new ResizeObserver(()=>{if(phone.matches&&!$('game').hidden)resizeGame()}).observe(board)
+function blockBoardGesture(e){
+ if(phone.matches&&e.cancelable)e.preventDefault()
+}
+board.addEventListener('touchmove',blockBoardGesture,{passive:false})
+board.addEventListener('contextmenu',blockBoardGesture)
 function coords(i){let x=i%17,y=Math.floor(i/17);return portrait?[y,x]:[x,y]}
 function render(){
  const g=ctx,u=unit;g.clearRect(0,0,board.width,board.height);g.imageSmoothingEnabled=false
@@ -69,9 +86,9 @@ function render(){
 }
 function at(e){let r=board.getBoundingClientRect(),x=Math.max(0,Math.min(.99999,(e.clientX-r.left)/r.width)),y=Math.max(0,Math.min(.99999,(e.clientY-r.top)/r.height));return portrait?Math.floor(y*17)+17*Math.floor(x*10):Math.floor(x*17)+17*Math.floor(y*10)}
 function move(e){if(!drag||e.pointerId!==drag.id)return;drag.b=at(e);if(online())previewDrag(rect(drag.a,drag.b));let n=inspect(cells,rect(drag.a,drag.b)).sum;$('info').textContent='합계 '+n+(n===10?' · 수확!':'');render()}
-board.onpointerdown=e=>{if(autoHarvest||phase!=='play'||drag||e.button!==0||Date.now()>=endAt)return;tip=null;leaving=false;$('exit').textContent='나가기';board.setPointerCapture(e.pointerId);drag={a:at(e),id:e.pointerId};move(e)}
+board.onpointerdown=e=>{if(autoHarvest||phase!=='play'||drag||e.button!==0||Date.now()>=endAt)return;if(e.pointerType==='touch'){e.preventDefault();closeColors()}tip=null;leaving=false;$('exit').textContent='나가기';board.setPointerCapture(e.pointerId);drag={a:at(e),id:e.pointerId};move(e)}
 board.onpointermove=move
-board.onpointercancel=()=>{if(online())previewDrag(null);drag=null;render()}
+board.onlostpointercapture=board.onpointercancel=e=>{if(!drag||drag.id!==e.pointerId)return;if(online())previewDrag(null);drag=null;render()}
 board.onpointerup=e=>{
  if(!drag||drag.id!==e.pointerId)return
  let r=rect(drag.a,at(e));drag=null;if(online())previewDrag(null)
@@ -87,13 +104,12 @@ function harvest(r){
  }else{$('info').textContent='합계 '+sum+' · 10을 만드세요';tone([240])}
  render()
 }
-function hint(){if(phase!=='play'||online())return;tip=find(cells);$('info').textContent='초록색 칸을 드래그하세요';render()}
 function online(){return kind==='host'||kind==='guest'||kind==='random'}
 function solo(daily=false){kind=daily?'daily':'solo';start(daily?Number(day().replaceAll('-','')):randomSeed(),Date.now()+3000)}
 function start(n,when){
  seed=n;startAt=when;endAt=when+120000;phase='count';cells=generate(n);score=0;particles=[];drag=tip=null;leaving=false
  $('count').classList.remove('waiting');view('game');$('mode').textContent=kind==='daily'?'오늘의 퍼즐':online()?(kind==='random'?'랜덤 매치':'친구 대전'):'혼자 하기'
- $('rival').hidden=!online();$('hint').hidden=online()||autoHarvest;if(autoHarvest)$('mode').textContent+=' · 자동';$('score').textContent=$('other').textContent=0;$('exit').textContent='나가기';$('info').textContent='합이 10이 되도록 드래그하세요';$('count').hidden=false
+ $('rival').hidden=!online();if(autoHarvest)$('mode').textContent+=' · 자동';$('score').textContent=$('other').textContent=0;$('exit').textContent='나가기';$('info').textContent='합이 10이 되도록 드래그하세요';$('count').hidden=false
  $('game').classList.toggle('multi',online());$('watch').hidden=!online();if(online())watchPlayers();window.scrollTo(0,0);fit();clearInterval(loop);loop=setInterval(tick,100);tick()
 }
 function tick(){

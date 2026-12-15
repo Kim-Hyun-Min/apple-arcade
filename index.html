@@ -3,10 +3,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>사과 수확단 · 합이 10이 되는 사과게임</title>
-<link rel="stylesheet" href="apple.css?v=14">
+<link rel="stylesheet" href="apple.css?v=15">
 <body>
 <canvas id="land" aria-hidden="true"></canvas>
-<header><button class="logo" onclick="leave()"><canvas class="fruit"></canvas>사과 수확단</button><div><button id="sound" onclick="toggle()">♫ 소리 켜짐</button> <button onclick="guide()">게임 방법</button></div></header>
+<header><button class="logo" onclick="leave()"><canvas class="fruit"></canvas>사과 수확단</button><div><button id="colorsToggle" aria-controls="color" aria-expanded="false" onclick="this.setAttribute('aria-expanded',document.body.classList.toggle('colorsOpen'))">색상</button><button id="sound" onclick="toggle()">♫ 소리 켜짐</button> <button onclick="guide()">게임 방법</button></div></header>
 <main><div id="color"><div class="palette"><canvas class="fruit"></canvas><label for="shade">사과 색상</label><select id="shade" onchange="setShade(this.value)"><option value="#ee5844">빨강</option><option value="#ea821b">주황</option><option value="#edc837">노랑</option><option value="#52ad54">초록</option><option value="#3886d0">파랑</option><option value="#9260cc">보라</option><option value="#e96598">분홍</option><option value="custom">직접 선택</option></select><input type="color" id="customColor" aria-label="사과 색상 직접 선택" value="#ee5844" oninput="setShade(this.value)"></div><div class="palette"><label for="sat">채도</label><input aria-label="사과 채도" type="range" min="0" max="200" step="5" value="100" id="sat" oninput="saturate(this.value)"><output id="percent">100%</output><button type="button" onclick="setShade('#ee5844');saturate(100)">기본값</button></div></div>
 <section id="lobby">
 <div class="hero"><div class="orchard"><button id="mascot" aria-label="사과" aria-pressed="false" onclick="toggleFruit()"><canvas class="fruit"></canvas></button><i>✦</i><i>✦</i></div><h1>사과 수확단</h1>
@@ -30,11 +30,11 @@
 <div class="stats"><b id="mode"></b><span>나 <b id="score">0</b></span><span id="rival" hidden><b id="other"></b></span><time id="time">02:00</time></div>
 <div class="meter"><div id="bar"></div></div>
 <div id="field"><canvas id="board" aria-label="숫자 사과판"></canvas><div id="count" hidden></div></div>
-<div class="stats"><span id="info" role="status"></span><button id="hint" onclick="hint()">힌트</button><button id="exit" onclick="leave()">나가기</button></div></div><aside id="watch" hidden></aside>
+<div class="stats"><span id="info" role="status"></span><button id="exit" onclick="leave()">나가기</button></div></div><aside id="watch" hidden></aside>
 </section>
 <section id="result" class="paper" hidden><canvas class="fruit"></canvas><h2 id="outcome"></h2><div id="total"></div><p id="detail"></p><button class="gold" onclick="copyScore()">결과 복사</button><textarea id="summary" readonly hidden></textarea><p id="notice" role="status"></p><button id="again" class="green" onclick="again()">한 판 더</button><button onclick="home()">처음으로</button></section>
-<aside id="help" class="paper" hidden><h2>게임 방법</h2><p>마우스나 손가락으로 사각형을 그려 합이 10이 되는 사과를 모으세요. 빈칸은 0으로 계산해요.</p><p>예를 들어 2 + 3 + 5를 한 번에 지우면 3점! 제한 시간은 2분이에요. 지울 수 있는 조합이 없으면 수확이 끝나요.</p><p>대전은 2~8명이 같은 배치를 각자 풀어요. 랜덤 매치는 2명부터 30초 후, 만석이면 5초 후 시작해요. 친구 방은 방장이 시작해요. 방장이 나가면 대전이 종료돼요. 대전은 모두 수확을 마쳐도 2분 동안 진행돼요. 점수가 같으면 더 이상 지울 조합이 없는 상태에 먼저 도달한 사람이 이겨요. 둘 다 시간 초과라면 공동 순위예요. 혼자 할 때만 힌트를 쓸 수 있어요.</p><p>온라인 대전은 PeerJS로 방장과 참가자의 브라우저를 직접 연결해요. 상대에게 네트워크 주소가 보일 수 있어요.</p><button onclick="guide()">닫기</button></aside>
+<aside id="help" class="paper" hidden><h2>게임 방법</h2><p>마우스나 손가락으로 사각형을 그려 합이 10이 되는 사과를 모으세요. 빈칸은 0으로 계산해요.</p><p>예를 들어 2 + 3 + 5를 한 번에 지우면 3점! 제한 시간은 2분이에요. 지울 수 있는 조합이 없으면 수확이 끝나요.</p><p>대전은 2~8명이 같은 배치를 각자 풀어요. 랜덤 매치는 2명부터 30초 후, 만석이면 5초 후 시작해요. 친구 방은 방장이 시작해요. 방장이 나가면 대전이 종료돼요. 대전은 모두 수확을 마쳐도 2분 동안 진행돼요. 점수가 같으면 더 이상 지울 조합이 없는 상태에 먼저 도달한 사람이 이겨요. 둘 다 시간 초과라면 공동 순위예요.</p><p>온라인 대전은 PeerJS로 방장과 참가자의 브라우저를 직접 연결해요. 상대에게 네트워크 주소가 보일 수 있어요.</p><button onclick="guide()">닫기</button></aside>
 </main>
-<script src="peer.min.js"></script><script src="harvest.js?v=14"></script><script src="game.js?v=14"></script><script src="match.js?v=14"></script>
+<script src="peer.min.js"></script><script src="harvest.js?v=15"></script><script src="game.js?v=15"></script><script src="match.js?v=15"></script>
 </body></html>
 
