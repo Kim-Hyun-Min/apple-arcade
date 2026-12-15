@@ -1,5 +1,5 @@
 let peer,watchdog,grace,room='',generation=0,me=0,host=false,players=[],links=new Map(),countTimer,due=0,queue=0
-const prefix='khm-apple-eight-v2-'
+const prefix='khm-apple-eight-v3-'
 const apples=['새콤한','달콤한','신나는','빠른','싱싱한','행복한','졸린','통통한','빛나는','날쌘','춤추는','웃는']
 const nouns=['사과','자두','망고','체리','복숭아','수달','참새','토끼','고양이','딸기','고래','여우']
 const choose=a=>a[randomSeed()%a.length]
@@ -170,7 +170,7 @@ function publish(type,r){
  const event={type,id:me,r}
  if(host)broadcast(event);else packet(links.get(0),event)
  const p=players.find(p=>p.id===me)
- if(p){p.score=score;if(type==='done')p.done=true;if(type==='move')updateRank()}
+ if(p){p.score=score;if(type==='done'){p.done=true;p.finishMs=r};if(type==='move')updateRank()}
 }
 let lastDrag=''
 function previewDrag(r){
@@ -191,6 +191,7 @@ function applyEvent(id,type,r){
   }else p.drag=r
  }else{
   p.done=true;p.left=type==='left';p.drag=null
+  p.finishMs=!p.left&&Number.isInteger(r)&&r>=0&&r<=120000&&!find(p.grid)?r:null
   queueMicrotask(checkEnd)
  }
  mini(p);if(type!=='drag')updateRank()
@@ -199,7 +200,7 @@ function applyEvent(id,type,r){
 function watchPlayers(){
  lastDrag='';$('watch').replaceChildren()
  for(const p of players){
-  p.score=0;p.grid=cells.slice();p.done=p.left=false
+  p.score=0;p.finishMs=null;p.grid=cells.slice();p.done=p.left=false
   if(p.id===me)continue
   const box=document.createElement('article'),head=document.createElement('div')
   p.canvas=document.createElement('canvas');p.canvas.width=340;p.canvas.height=200
@@ -223,19 +224,37 @@ function mini(p){
   g.fillStyle='#9deaad70';g.strokeStyle='#164930';g.lineWidth=3
   g.fillRect(x*20,y*20,(a-x+1)*20,(b-y+1)*20);g.strokeRect(x*20+1.5,y*20+1.5,(a-x+1)*20-3,(b-y+1)*20-3)
  }
- p.points.textContent=p.left?'나감':p.score+'점'+(p.done?' ✓':'')
+ p.points.textContent=p.left?'나감':p.score+'점'+(p.finishMs!=null?' · 다 땄어요!':'')
  p.canvas.parentElement.classList.toggle('gone',!!p.left)
 }
-function running(){return players.filter(x=>!x.left).sort((a,b)=>b.score-a.score||a.id-b.id)}
-function place(p){return 1+running().filter(x=>x.score>p.score).length}
-function updateRank(){const mine=players.find(x=>x.id===me);$('other').textContent=place(mine)+'위 / '+running().length+'명'}
-function rankTitle(){const mine=players.find(x=>x.id===me);return (running().filter(x=>x.score===mine.score).length>1?'공동 ':'')+place(mine)+'위!'}
-function ranking(){return running().map(x=>place(x)+'위  '+x.name+(x.id===me?' (나)':'')+'  '+x.score+'점').join('\n')}
+function compareRank(a,b){
+ return b.score-a.score||(a.finishMs??Infinity)-(b.finishMs??Infinity)||0
+}
+function running(){return players.filter(x=>!x.left).sort((a,b)=>compareRank(a,b)||a.id-b.id)}
+function place(p){return 1+running().filter(x=>compareRank(x,p)<0).length}
+function updateRank(){
+ const mine=players.find(x=>x.id===me),all=running()
+ $('other').textContent=place(mine)+'위 / '+all.length+'명'
+ if(phase==='finished'&&!leaving){
+  const left=all.filter(p=>!p.done).length
+  $('info').textContent=Date.now()>=endAt?'점수 집계 중':left?left+'명 수확 중 · 기다리는 중':'모두 완료 · 2분이 되면 결과를 공개해요'
+ }
+}
+function rankTitle(){
+ const mine=players.find(x=>x.id===me)
+ return (running().filter(x=>compareRank(x,mine)===0).length>1?'공동 ':'')+place(mine)+'위!'
+}
+function ranking(){
+ return running().map(x=>place(x)+'위  '+x.name+(x.id===me?' (나)':'')+'  '+x.score+'점'+(x.finishMs!=null?' · '+(x.finishMs/1000).toFixed(3)+'초':'')).join('\n')
+}
 function checkEnd(){
- if(phase!=='finished')return
+ if(phase!=='finished'||Date.now()<endAt)return
+ clearInterval(loop)
+ $('time').textContent='00:00';$('bar').style.width='0%'
+ $('info').textContent='점수 집계 중'
  if(players.every(p=>p.done))return result()
- if(!host&&players.find(p=>p.id===0)?.left)return result('방장 연결이 끊겼어요')
- clearTimeout(grace);grace=setTimeout(()=>{if(phase==='finished')result('일부 참가자 응답 없음')},Math.max(5000,endAt-Date.now()+5000))
+ clearTimeout(grace)
+ grace=setTimeout(()=>{if(phase==='finished')result('일부 참가자 응답 없음')},5000)
 }
 try{setShade(localStorage.getItem('appleShade')||'#ee5844')}catch{setShade('#ee5844')}
 try{saturate(localStorage.getItem('appleColor')??100)}catch{saturate(100)}

@@ -92,7 +92,7 @@ function online(){return kind==='host'||kind==='guest'||kind==='random'}
 function solo(daily=false){kind=daily?'daily':'solo';start(daily?Number(day().replaceAll('-','')):randomSeed(),Date.now()+3000)}
 function start(n,when){
  seed=n;startAt=when;endAt=when+120000;phase='count';cells=generate(n);score=0;particles=[];drag=tip=null;leaving=false
- view('game');$('mode').textContent=kind==='daily'?'오늘의 퍼즐':online()?(kind==='random'?'랜덤 매치':'친구 대전'):'혼자 하기'
+ $('count').classList.remove('waiting');view('game');$('mode').textContent=kind==='daily'?'오늘의 퍼즐':online()?(kind==='random'?'랜덤 매치':'친구 대전'):'혼자 하기'
  $('rival').hidden=!online();$('hint').hidden=online()||autoHarvest;if(autoHarvest)$('mode').textContent+=' · 자동';$('score').textContent=$('other').textContent=0;$('exit').textContent='나가기';$('info').textContent='합이 10이 되도록 드래그하세요';$('count').hidden=false
  $('game').classList.toggle('multi',online());$('watch').hidden=!online();if(online())watchPlayers();window.scrollTo(0,0);fit();clearInterval(loop);loop=setInterval(tick,100);tick()
 }
@@ -102,13 +102,21 @@ function tick(){
  if(phase==='count'){phase='play';$('count').hidden=true;tone([660,880]);if(autoHarvest)planHarvest()}
  let left=Math.max(0,Math.ceil((endAt-now)/1000))
  $('time').textContent=String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0');$('bar').style.width=left/1.2+'%'
- if(!left)finishRound()
+ if(!left){clearInterval(loop);if(phase==='finished')checkEnd();else finishRound(false)}
 }
 function best(){try{return Number(localStorage.getItem(autoHarvest?'appleAutoBest':'appleBest'))||0}catch{return 0}}
-function finishRound(){stopHarvest();
- clearInterval(loop);drag=null
- if(online()){phase='finished';$('count').textContent='수확 완료';$('count').hidden=false;publish('done');checkEnd()}
- else result()
+function finishRound(completed=true){
+ if(phase!=='play')return
+ stopHarvest();drag=tip=null
+ if(!online()){result();return}
+ phase='finished'
+ const ms=completed?Math.min(120000,Math.max(0,Date.now()-startAt)):null
+ $('count').classList.add('waiting')
+ $('count').hidden=false
+ $('count').textContent=completed?'다 땄어요!':'시간 종료'
+ publish('done',ms)
+ updateRank()
+ checkEnd()
 }
 function result(reason=''){
  if(phase==='result')return
