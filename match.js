@@ -41,7 +41,7 @@ function renamePlayer(){
 }
 function rollName(){$('nick').value=nickname();renamePlayer()}
 function addKickControl(card,p){
- if(kind!=='host'||!host||me!==0||p.id===0)return
+ if(phase!=='wait'||kind!=='host'||!host||me!==0||p.id===0)return
  const connection=links.get(p.id)
  if(!connection?.open)return
  const kick=document.createElement('button'),actions=document.createElement('span')
@@ -53,25 +53,12 @@ function addKickControl(card,p){
  kick.onclick=()=>{kick.hidden=true;actions.hidden=false;no.focus({preventScroll:true})}
  no.onclick=()=>{actions.hidden=true;kick.hidden=false;kick.focus({preventScroll:true})}
  yes.onclick=()=>{
-  if(!card.isConnected||kind!=='host'||!host||me!==0||!players.includes(p)||links.get(p.id)!==connection)return
+  if(phase!=='wait'||!card.isConnected||kind!=='host'||!host||me!==0||!players.includes(p)||links.get(p.id)!==connection)return
   links.delete(p.id)
   packet(connection,{type:'kicked'})
   setTimeout(()=>connection.close(),800)
-  if(phase==='wait'){
-   players=players.filter(x=>x!==p);sync()
-  }else{
-   broadcast({type:'removed',id:p.id,n:seed})
-   removeFromRound(p.id)
-  }
+  players=players.filter(x=>x!==p);sync()
  }
-}
-function removeFromRound(id){
- const p=players.find(x=>x.id===id)
- if(!p||id===0||id===me)return
- clearTimeout(p.fade);p.canvas.parentElement.remove()
- players=players.filter(x=>x!==p)
- $('watch').className=players.length<=3?'few':'many'
- updateRank();checkEnd()
 }
 function paintSeats(){
  $('size').textContent=players.length+' / 8명'
@@ -176,7 +163,7 @@ function openPeer(isHost){
     players.push({id:slot,name:uniqueName(m.name,slot)});sync();c.pingAt=Date.now();packet(c,{type:'ping'});return
    }
    if(links.get(slot)!==c)return
-   if(kind==='guest'&&!host&&slot===0&&m.type==='kicked'){
+   if(phase==='wait'&&kind==='guest'&&!host&&slot===0&&m.type==='kicked'){
     home();$('code').value='';$('warning').textContent='방장이 회원님을 방에서 내보냈어요.';return
    }
    if(phase==='wait'){
@@ -203,7 +190,6 @@ function openPeer(isHost){
     return returnToRoom(m.summary.slice(0,600))
    }
    if(kind!=='random'&&m.n!==seed)return
-   if(kind==='guest'&&!host&&slot===0&&m.type==='removed')return removeFromRound(m.id)
    const from=host?slot:m.id
    if(from===me||!['move','drag','done','left'].includes(m.type)||(host&&m.type==='left'))return
    if(applyEvent(from,m.type,m.r)&&host)broadcast({type:m.type,id:from,r:m.r,n:seed},slot)
@@ -249,7 +235,7 @@ function watchPlayers(){
   const box=document.createElement('article'),head=document.createElement('div')
   p.canvas=document.createElement('canvas');p.canvas.width=340;p.canvas.height=200
   p.title=document.createElement('span');p.title.textContent=p.name
-  p.points=document.createElement('b');head.append(p.title,p.points);box.append(head,p.canvas);addKickControl(box,p);$('watch').append(box);mini(p)
+  p.points=document.createElement('b');head.append(p.title,p.points);box.append(head,p.canvas);$('watch').append(box);mini(p)
  }
  $('watch').className=players.length<=3?'few':'many'
  updateRank()

@@ -1,4 +1,5 @@
 let autoHarvest=false,worker=null,autoTimer,workId=0
+const AUTO_HARVEST_PAUSE_MS=680
 function glasses(g){
  g.fillStyle='#19182b';g.fillRect(1,7,14,1)
  for(const x of [2,9]){
@@ -52,7 +53,7 @@ function planHarvest(remaining=[]){
    if(id!==workId||phase!=='play'||!autoHarvest)return
    tip=null;if(online())previewDrag(null)
    harvest(r)
-   if(phase==='play')autoTimer=setTimeout(()=>planHarvest(rest),180)
+   if(phase==='play')autoTimer=setTimeout(()=>planHarvest(rest),AUTO_HARVEST_PAUSE_MS)
   },320)
  }
  try{
