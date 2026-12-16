@@ -12,9 +12,12 @@ function glasses(g){
  }
 }
 function beginnerBadge(g){
- g.fillStyle='#493d24';g.fillRect(6,10,10,6)
- g.fillStyle='#ffe15c';g.fillRect(7,11,8,4)
- g.fillStyle='#28553a';g.fillRect(8,12,6,1);g.fillRect(9,13,4,1)
+ const mark=['kk     kk','kyk   kgk','kyyk kggk','kyyykgggk',' kyygggk ','  kyggk  ','   kgk   ','    k    ']
+ const colors={k:'#242723',y:'#ffe03d',g:'#159952'}
+ for(let y=0;y<mark.length;y++)for(let x=0;x<mark[y].length;x++){
+  const color=colors[mark[y][x]]
+  if(color){g.fillStyle=color;g.fillRect(4+x,2+y,1,1)}
+ }
 }
 function toggleFruit(){
  if(autoHarvest||newbieGlasses){
@@ -37,7 +40,6 @@ async function unlockFruit(){
 }
 function updateFruit(){
  $('mascot').setAttribute('aria-pressed',String(autoHarvest||newbieGlasses))
- $('beginnerMark').hidden=!newbieGlasses
  $('autoNote').hidden=!autoHarvest
  $('newbieNote').hidden=!newbieGlasses
  $('best').textContent=bestLabel()+best()+'점'
