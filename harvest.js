@@ -12,12 +12,23 @@ function glasses(g){
  }
 }
 function beginnerBadge(g){
- const mark=['kk     kk','kyk   kgk','kyyk kggk','kyyykgggk',' kyygggk ','  kyggk  ','   kgk   ','    k    ']
- const colors={k:'#242723',y:'#ffe03d',g:'#159952'}
- for(let y=0;y<mark.length;y++)for(let x=0;x<mark[y].length;x++){
-  const color=colors[mark[y][x]]
-  if(color){g.fillStyle=color;g.fillRect(4+x,2+y,1,1)}
- }
+ g.beginPath()
+ g.moveTo(5.8,4.2)
+ g.quadraticCurveTo(5.8,3.72,6.27,3.96)
+ g.lineTo(8,5.12)
+ g.lineTo(9.73,3.96)
+ g.quadraticCurveTo(10.2,3.72,10.2,4.2)
+ g.lineTo(10.2,5.52)
+ g.quadraticCurveTo(10.2,5.91,9.9,6.16)
+ g.lineTo(8,7.5)
+ g.lineTo(6.1,6.16)
+ g.quadraticCurveTo(5.8,5.91,5.8,5.52)
+ g.closePath()
+ g.fillStyle='#f5cf59';g.fill()
+ g.save();g.clip()
+ g.fillStyle='#469756';g.fillRect(8,3.7,2.5,4)
+ g.restore()
+ g.strokeStyle='#573b28';g.lineWidth=.38;g.lineJoin='round';g.stroke()
 }
 function toggleFruit(){
  if(autoHarvest||newbieGlasses){

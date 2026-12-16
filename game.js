@@ -2,10 +2,14 @@ const $=id=>document.getElementById(id),board=$('board'),ctx=board.getContext('2
 let skin='#ee5844',shadow='#c94135',digit='#fff'
 const sprite=['         dd     ','       kdgggd   ','       kdgdd    ','   kkkkdk kkk   ','  krrrrrkrrrrk  ',' krrwwrrrrrrrrk ',' krwwrrrrrrrrrk ',' krwrrrrrrrrrrk ',' krrrrrrrrrrrrk ',' krrrrrrrrrrrsk ',' krrrrrrrrrrssk ','  krrrrrrrrssk  ','  krrrrrrrsssk  ','   krrrsssssk   ','    kkkk kkk    ','                ']
 function apple(c,face=false){
- c.width=c.height=16;let g=c.getContext('2d')
+ const localFace=face&&(!c.closest('.seat')||c.closest('.self.taken'))
+ const scale=localFace&&newbieGlasses?3:1
+ c.width=c.height=16*scale
+ const g=c.getContext('2d')
+ if(scale>1)g.scale(scale,scale)
  sprite.forEach((row,y)=>[...row].forEach((v,x)=>{if(v!=' '){g.fillStyle=({k:'#763c2b',d:'#416139',g:'#94c550',w:'#fff2ca',r:skin,s:shadow})[v];g.fillRect(x,y,1,1)}}))
  if(face){g.fillStyle='#422d33';for(let x of [5,10])g.fillRect(x,8,1,2);g.fillRect(7,10,2,1);g.fillStyle='#ffa796';g.fillRect(3,10,2,1);g.fillRect(11,10,2,1)}
- if(face&&(!c.closest('.seat')||c.closest('.self.taken'))){
+ if(localFace){
   if(autoHarvest)glasses(g)
   if(newbieGlasses)beginnerBadge(g)
  }
