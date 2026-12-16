@@ -5,7 +5,10 @@ function apple(c,face=false){
  c.width=c.height=16;let g=c.getContext('2d')
  sprite.forEach((row,y)=>[...row].forEach((v,x)=>{if(v!=' '){g.fillStyle=({k:'#763c2b',d:'#416139',g:'#94c550',w:'#fff2ca',r:skin,s:shadow})[v];g.fillRect(x,y,1,1)}}))
  if(face){g.fillStyle='#422d33';for(let x of [5,10])g.fillRect(x,8,1,2);g.fillRect(7,10,2,1);g.fillStyle='#ffa796';g.fillRect(3,10,2,1);g.fillRect(11,10,2,1)}
- if(face&&autoHarvest&&(!c.closest('.seat')||c.closest('.self.taken')))glasses(g)
+ if(face&&(!c.closest('.seat')||c.closest('.self.taken'))){
+  if(autoHarvest)glasses(g)
+  if(newbieGlasses)beginnerBadge(g)
+ }
 }
 document.querySelectorAll('.fruit').forEach(c=>apple(c,true))
 const fruit=document.createElement('canvas');apple(fruit)
@@ -116,6 +119,25 @@ function blockBoardGesture(e){
 board.addEventListener('touchmove',blockBoardGesture,{passive:false})
 board.addEventListener('contextmenu',blockBoardGesture)
 function coords(i){let x=i%17,y=Math.floor(i/17);return portrait?[y,x]:[x,y]}
+let guideBoxes=[]
+function refreshGuideBoxes(){
+ guideBoxes=newbieGlasses?remainingMoves(cells).map(move=>move.box):[]
+}
+function drawGuideBoxes(g,u){
+ if(!newbieGlasses||phase!=='play')return
+ const palette=['#076f6dcc','#204da4c4','#6b3599c4','#9a4c12cc']
+ g.save()
+ g.lineWidth=Math.max(1,u*.062)
+ g.setLineDash([u*.16,u*.08])
+ for(const [left,top,right,bottom] of guideBoxes){
+  const [x,y]=coords(top*17+left),[a,b]=coords(bottom*17+right)
+  const color=((right-left)*3+bottom-top+left+top)%palette.length
+  const inset=Math.max(1,u*(.07+color*.045))
+  g.strokeStyle=palette[color]
+  g.strokeRect(x*u+inset,y*u+inset,(a-x+1)*u-inset*2,(b-y+1)*u-inset*2)
+ }
+ g.restore()
+}
 function render(){
  const g=ctx,u=unit;g.clearRect(0,0,board.width,board.height);g.imageSmoothingEnabled=false
  const r=drag?rect(drag.a,drag.b):tip,good=r&&inspect(cells,r).sum===10
@@ -125,6 +147,7 @@ function render(){
   g.drawImage(fruit,Math.round(x*u),Math.round(y*u),Math.round(u),Math.round(u))
   g.font='bold '+Math.round(u*.53)+'px Arial';g.fillStyle=digit;g.textAlign='center';g.textBaseline='middle';g.fillText(cells[i],cx,cy+u*.09)
  }
+ drawGuideBoxes(g,u)
  if(r){let [x,y]=coords(r[1]*17+r[0]),[a,b]=coords(r[3]*17+r[2])
  g.fillStyle=good?'#75fa8544':'#ffe47059';g.strokeStyle=good?'#226e3f':'#7f5525';g.lineWidth=u*.065
  g.fillRect(x*u,y*u,(a-x+1)*u,(b-y+1)*u);g.strokeRect(x*u+2,y*u+2,(a-x+1)*u-4,(b-y+1)*u-4)}
@@ -147,6 +170,7 @@ function harvest(r){
  if(phase!=='play'||Date.now()>=endAt)return render()
  if(sum===10){
   for(let i of ids){cells[i]=0;if(!matchMedia('(prefers-reduced-motion:reduce)').matches)for(let j=0;j<7;j++)particles.push({i,t:performance.now(),dx:Math.random()*1.9-.95,dy:-Math.random()*2.2,col:['#de5343','#fab83e','#70ac50'][j%3]})}
+  refreshGuideBoxes()
   score+=ids.length;$('score').textContent=score;$('info').textContent='수확 성공! +'+ids.length+'점';tone([550,740,990]);if(online())publish('move',r)
   if(!find(cells))finishRound()
  }else{$('info').textContent='합계 '+sum+' · 10을 만드세요';tone([240])}
@@ -156,19 +180,22 @@ function online(){return kind==='host'||kind==='guest'||kind==='random'}
 function solo(daily=false){kind=daily?'daily':'solo';start(daily?Number(day().replaceAll('-','')):randomSeed(),Date.now()+3000)}
 function start(n,when){
  seed=n;startAt=when;endAt=when+120000;phase='count';cells=generate(n);score=0;particles=[];drag=tip=null;leaving=false
+ refreshGuideBoxes()
  $('count').classList.remove('waiting');view('game');$('mode').textContent=kind==='daily'?'오늘의 퍼즐':online()?(kind==='random'?'랜덤 매치':'친구 대전'):'혼자 하기'
- $('rival').hidden=!online();if(autoHarvest)$('mode').textContent+=' · 자동';$('score').textContent=$('other').textContent=0;$('exit').textContent='나가기';$('info').textContent='합이 10이 되도록 드래그하세요';$('count').hidden=false
+ $('rival').hidden=!online();if(autoHarvest)$('mode').textContent+=' · 자동';if(newbieGlasses)$('mode').textContent+=' · 뉴비';$('score').textContent=$('other').textContent=0;$('exit').textContent='나가기';$('info').textContent='합이 10이 되도록 드래그하세요';$('count').hidden=false
  $('game').classList.toggle('multi',online());$('watch').hidden=!online();if(online())watchPlayers();window.scrollTo(0,0);fit();clearInterval(loop);loop=setInterval(tick,100);tick()
 }
 function tick(){
  const now=Date.now()
  if(now<startAt){const text=String(Math.ceil((startAt-now)/1000));if($('count').textContent!==text){$('count').textContent=text;tone([360])}$('time').textContent='02:00';$('bar').style.width='100%';return}
- if(phase==='count'){phase='play';$('count').hidden=true;tone([660,880]);if(autoHarvest)planHarvest()}
+ if(phase==='count'){phase='play';$('count').hidden=true;tone([660,880]);if(autoHarvest)planHarvest();if(newbieGlasses)render()}
  let left=Math.max(0,Math.ceil((endAt-now)/1000))
  $('time').textContent=String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0');$('bar').style.width=left/1.2+'%'
  if(!left){clearInterval(loop);if(phase==='finished')checkEnd();else finishRound(false)}
 }
-function best(){try{return Number(localStorage.getItem(autoHarvest?'appleAutoBest':'appleBest'))||0}catch{return 0}}
+function bestKey(){return autoHarvest?'appleAutoBest':newbieGlasses?'appleNewbieBest':'appleBest'}
+function bestLabel(){return autoHarvest?'자동 최고 기록  ':newbieGlasses?'뉴비안경 최고 기록  ':'나의 최고 기록  '}
+function best(){try{return Number(localStorage.getItem(bestKey()))||0}catch{return 0}}
 function finishRound(completed=true){
  if(phase!=='play')return
  stopHarvest();drag=tip=null
@@ -190,14 +217,14 @@ function result(reason=''){
  if(!reason||reason==='일부 참가자 응답 없음')showReview($('detail'))
  if(!online()&&!$('review').hidden&&score<=best())$('outcome').textContent='시간 종료!'
  $('total').textContent=score+'점';$('detail').textContent=online()?ranking():(kind==='daily'?day()+' · ':'')+'사과 '+score+'개 수확'
- if(!online())try{localStorage.setItem(autoHarvest?'appleAutoBest':'appleBest',Math.max(score,best()))}catch{}
+ if(!online())try{localStorage.setItem(bestKey(),Math.max(score,best()))}catch{}
  $('again').textContent=online()?'새 대전 찾기':'한 판 더';$('notice').textContent='';$('summary').hidden=true;shutdown(true)
 }
 function again(){if(online())connect(kind==='random'?'random':'host');else solo(kind==='daily')}
 async function copyText(t,field,msg){let display=$(field);display.hidden=false;display.value=t;display.onclick=()=>display.select();try{await navigator.clipboard.writeText(t);$(msg).textContent='복사했어요! 공유할 내용을 직접 선택해도 돼요.'}catch{let f=$(field);f.hidden=false;f.value=t;f.select();$(msg).textContent='선택한 내용을 복사해 주세요.'}}
 function copyScore(){copyText('🍎 사과 수확단 · '+$('mode').textContent+'\n'+$('detail').textContent+'\n'+location.href.split('#')[0],'summary','notice')}
 function leave(){if(['play','count','finished'].includes(phase)&&!leaving){leaving=true;$('info').textContent='한 번 더 누르면 종료해요';$('exit').textContent='종료';return}home()}
-function home(){stopHarvest();phase='home';clearInterval(loop);shutdown();kind='';view('lobby');$('best').textContent=(autoHarvest?'자동 최고 기록  ':'나의 최고 기록  ')+best()+'점';$('warning').textContent='';if(location.hash)history.replaceState(null,'',location.href.split('#')[0]);landscape()}
+function home(){stopHarvest();phase='home';clearInterval(loop);shutdown();kind='';view('lobby');$('best').textContent=bestLabel()+best()+'점';$('warning').textContent='';if(location.hash)history.replaceState(null,'',location.href.split('#')[0]);landscape()}
 
 
 function setShade(value){

@@ -1,5 +1,9 @@
-let autoHarvest=false,worker=null,autoTimer,workId=0
+let autoHarvest=false,newbieGlasses=false,worker=null,autoTimer,workId=0
 const AUTO_HARVEST_PAUSE_MS=680
+const fruitPasswords=new Map([
+ ['1d791b765844ea36113623c3238d5ceccc16dc042e28659aaae0b81fad2962c9','auto'],
+ ['c69fefc925f0b0b921a58f4699bec6121d543c21a423887d954412101c910782','newbie']
+])
 function glasses(g){
  g.fillStyle='#19182b';g.fillRect(1,7,14,1)
  for(const x of [2,9]){
@@ -7,9 +11,14 @@ function glasses(g){
   g.fillStyle='#9dcfea';g.fillRect(x+1,8,1,1);g.fillStyle='#19182b'
  }
 }
+function beginnerBadge(g){
+ g.fillStyle='#493d24';g.fillRect(6,10,10,6)
+ g.fillStyle='#ffe15c';g.fillRect(7,11,8,4)
+ g.fillStyle='#28553a';g.fillRect(8,12,6,1);g.fillRect(9,13,4,1)
+}
 function toggleFruit(){
- if(autoHarvest){
-  autoHarvest=false;stopHarvest();updateFruit();tone([550,350]);return
+ if(autoHarvest||newbieGlasses){
+  autoHarvest=newbieGlasses=false;stopHarvest();updateFruit();tone([550,350]);return
  }
  $('unlock').hidden=!$('unlock').hidden;$('phrase').value='';$('unlockNote').textContent=''
  if(!$('unlock').hidden)$('phrase').focus({preventScroll:true})
@@ -19,14 +28,19 @@ async function unlockFruit(){
  input.value=''
  const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('')
  if($('unlock').hidden||phase!=='home')return
- if(digest!=='1d791b765844ea36113623c3238d5ceccc16dc042e28659aaae0b81fad2962c9'){
+ const mode=fruitPasswords.get(digest)
+ if(!mode){
   $('unlockNote').textContent='암호가 맞지 않아요.';input.focus();return
  }
- autoHarvest=true;$('unlock').hidden=true;updateFruit();tone([523,659,784])
+ autoHarvest=mode==='auto';newbieGlasses=mode==='newbie'
+ $('unlock').hidden=true;updateFruit();tone([523,659,784])
 }
 function updateFruit(){
- $('mascot').setAttribute('aria-pressed',String(autoHarvest))
- $('autoNote').hidden=!autoHarvest; $('best').textContent=(autoHarvest?'자동 최고 기록  ':'나의 최고 기록  ')+best()+'점'
+ $('mascot').setAttribute('aria-pressed',String(autoHarvest||newbieGlasses))
+ $('beginnerMark').hidden=!newbieGlasses
+ $('autoNote').hidden=!autoHarvest
+ $('newbieNote').hidden=!newbieGlasses
+ $('best').textContent=bestLabel()+best()+'점'
  document.querySelectorAll('.fruit').forEach(c=>apple(c,true))
 }
 function stopHarvest(){

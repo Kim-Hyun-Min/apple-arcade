@@ -76,12 +76,13 @@ body.playing main{width:min(98%,1480px)}
 @media(max-width:600px) and (orientation:portrait){#color{gap:4px 9px}.palette{gap:5px}#shade{font-size:13px}#sat{width:100px}#game.multi #mine{width:clamp(266px,calc((100svh - 383px)*.58824),100%)}}
 
 
-#mascot{padding:0;background:none;box-shadow:none;border:none;display:block}
+#mascot{padding:0;background:none;box-shadow:none;border:none;display:block;position:relative}
 #unlock{flex-wrap:wrap;width:min(100%,360px);margin:8px auto}
 #unlock input{width:0;flex:1;padding:8px;font-size:16px}
 #unlock button{padding:8px 12px}
 #unlockNote:not(:empty){width:100%;color:#983023}
-#autoNote{font-size:14px;color:#295426;background:#e4f3ce;margin:6px auto;padding:4px 9px;width:fit-content}
+#autoNote,#newbieNote{font-size:14px;color:#295426;background:#e4f3ce;margin:6px auto;padding:4px 9px;width:fit-content}
+#beginnerMark{position:absolute;right:-15px;bottom:5px;z-index:1;padding:0 4px;border:2px solid #4b3c20;background:#ffe164;color:#254a2e;font-size:12px;font-weight:900;white-space:nowrap;letter-spacing:-.08em}
 
 #count.waiting{font-size:clamp(24px,4vw,44px);color:#355f30;background:#fffbedba;text-shadow:0 2px #fff}
 #watch article div{flex-wrap:wrap}
